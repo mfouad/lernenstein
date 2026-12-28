@@ -33,7 +33,7 @@ export async function fetchFromSource(item: LibraryItem): Promise<CachedText> {
 // A fresh copy replaces the cached one in the background when the source answers.
 export async function loadText(item: LibraryItem): Promise<CachedText> {
   const cached = await db.texts.get(item.slug);
-  if (cached) {
+  if (cached && cached.url === item.lyricsUrl) { // a slug can be reused for another song
     fetchFromSource(item).then((fresh) => db.texts.put(fresh)).catch(() => {});
     return cached;
   }

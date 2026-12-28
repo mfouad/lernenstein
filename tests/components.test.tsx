@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { PlayerCard } from '../src/components/PlayerCard.tsx';
-import { ShowCard } from '../src/components/Sidebar.tsx';
+import { Header } from '../src/components/Header.tsx';
 import { useSettings } from '../src/store/settings.ts';
 import type { LibraryItem } from '../src/types.ts';
 
@@ -12,7 +12,7 @@ const item: LibraryItem = {
 
 beforeEach(() => {
   localStorage.clear();
-  useSettings.setState({ repeat: 0, view: 'all', hideTranslation: false });
+  useSettings.setState({ repeat: 0, mode: 'line', hideTranslation: false });
 });
 
 describe('repeat button', () => {
@@ -35,12 +35,24 @@ describe('repeat button', () => {
   });
 });
 
-describe('Show card', () => {
-  it('switches the word filter and hides translations', () => {
-    render(<ShowCard />);
-    fireEvent.click(screen.getByRole('radio', { name: /new only/i }));
-    expect(useSettings.getState().view).toBe('new');
-    fireEvent.click(screen.getByRole('switch', { name: /hide translation/i }));
+describe('translation switch', () => {
+  it('sits in the header and hides the translations', () => {
+    render(<Header library={[item]} item={item} />);
+    const toggle = screen.getByRole('switch', { name: /show translation/i });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(toggle);
     expect(useSettings.getState().hideTranslation).toBe(true);
   });
+});
+
+it('settings from before: only the grammar style is kept, unless grammar was hidden', async () => {
+  const load = async (state: object) => {
+    localStorage.setItem('lernenstein-settings', JSON.stringify({ state, version: 3 }));
+    await useSettings.persist.rehydrate();
+    return useSettings.getState().gstyle;
+  };
+  expect(await load({ gstyle: 'color' })).toBe('plain');
+  expect(await load({ gstyle: 'underline' })).toBe('plain');
+  expect(await load({ gstyle: 'grammar' })).toBe('grammar');
+  expect(await load({ gstyle: 'grammar', hideGrammar: true })).toBe('plain');
 });

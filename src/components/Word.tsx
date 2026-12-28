@@ -1,17 +1,12 @@
 import { BookmarkPlus, Check } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { shortGloss } from '../lib/gloss.ts';
-import { POS_INFO, UNDERLINE } from '../lib/grammar.ts';
+import { POS_INFO } from '../lib/grammar.ts';
 import { useSettings, wordKey, type SavedWord } from '../store/settings.ts';
 import type { Pos, Token } from '../types.ts';
 
-const NOUNS_VERBS: Pos[] = ['N', 'V', 'AUX', 'MOD', 'PRT'];
 // Keep their chip even when their forms (adjective endings…) aren't learned yet.
 const ALWAYS_CHIP: Pos[] = ['ADJ', 'X'];
-
-// Gloss text per size step (the settings' glossSize). Large words scale with the word size.
-const GLOSS_LG = ['text-[max(0.75rem,0.34em)]', 'text-[max(1.1rem,0.5em)]', 'text-[max(1.4rem,0.65em)]'];
-const GLOSS_SM = ['text-xs', 'text-base', 'text-xl'];
 
 // A hidden (quiz) word with `hint` shows just its gloss, in the gloss's place under the gap.
 export function Word({ token, size, blank, hint }: { token: Token; size: 'lg' | 'sm'; blank?: boolean; hint?: boolean }) {
@@ -20,18 +15,13 @@ export function Word({ token, size, blank, hint }: { token: Token; size: 'lg' | 
   const known = !!s.known[key];
   const saved = !!s.saved[key];
   const learnedForms = token.forms.filter((f) => s.learned.includes(f));
-  const quiet = s.hideGrammar || s.gstyle === 'plain' || (token.forms.length > 0 && learnedForms.length === 0);
-  const dim = (s.view === 'new' && known) || (s.view === 'known' && !known) || (s.view === 'nv' && !NOUNS_VERBS.includes(token.pos));
+  const chip = s.gstyle === 'grammar' && (!token.forms.length || learnedForms.length > 0 || ALWAYS_CHIP.includes(token.pos));
   const word: SavedWord = { key, text: token.text, lemma: token.lemma, gloss: token.gloss, pos: token.pos };
 
   const style = {
     '--c': `var(--pos-${token.pos})`,
   } as CSSProperties;
-  const showColor = !quiet && s.gstyle === 'color';
-  const underline = !quiet && s.gstyle === 'underline' ? UNDERLINE[token.pos] : undefined;
   const big = size === 'lg';
-  // English mode swaps the two lines: the gloss is the main word, the German sits below.
-  const en = s.main === 'en';
   const gloss = token.gloss ? shortGloss(token.gloss, token.pos) : '—';
   const hinted = !!blank && !!hint;
 
@@ -39,19 +29,18 @@ export function Word({ token, size, blank, hint }: { token: Token; size: 'lg' | 
     <span
       tabIndex={0}
       style={style}
-      className={`group relative inline-flex flex-col items-start rounded-xl outline-none ${blank ? 'pointer-events-none [&>*]:invisible' : ''} transition-opacity hover:bg-surface2 focus-visible:bg-surface2 ${big ? 'gap-[0.12em] -m-2 p-2' : 'gap-0.5 -m-1 p-1'} ${dim ? 'opacity-20 hover:opacity-70' : ''}`}
+      className={`group relative inline-flex flex-col items-start rounded-xl outline-none ${blank ? 'pointer-events-none [&>*]:invisible' : ''} hover:bg-surface2 focus-visible:bg-surface2 ${big ? 'gap-[0.12em] -m-2 p-2' : 'gap-0.5 -m-1 p-1'}`}
     >
-        {(!quiet || (!s.hideGrammar && ALWAYS_CHIP.includes(token.pos))) && s.gstyle === 'chips' && (
+        {chip && (
           <span className="rounded-full bg-(--c) px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide text-on">{POS_INFO[token.pos].abbr}</span>
         )}
         <span
-          className={`${hinted && en ? '!visible ' : ''}font-extrabold tracking-tight leading-none ${big ? 'text-(length:--word-size,3.75rem)' : 'text-xl'} ${showColor ? 'text-(--c)' : ''}`}
-          style={underline ? { textDecorationLine: 'underline', textDecorationStyle: underline as CSSProperties['textDecorationStyle'], textDecorationColor: 'var(--c)', textDecorationThickness: big ? 4 : 2, textUnderlineOffset: big ? 12 : 5 } : undefined}
+          className={`font-extrabold tracking-tight leading-none ${big ? 'text-(length:--word-size,3.75rem)' : 'text-xl'}`}
         >
-          {en ? gloss : token.text}
+          {token.text}
         </span>
         {(!s.hideTranslation || hinted) && (
-          <span className={`${hinted && !en ? '!visible ' : ''}font-semibold ${(big ? GLOSS_LG : GLOSS_SM)[s.glossSize ?? 0]} ${showColor || underline ? 'text-muted' : 'text-en'}`}>{en ? token.text : gloss}</span>
+          <span className={`${hinted ? '!visible ' : ''}font-semibold ${big ? 'text-[max(1.1rem,0.5em)]' : 'text-base'} text-en`}>{gloss}</span>
         )}
         {blank && <span data-testid="quiz-blank" aria-label="Hidden word" className="!visible absolute inset-x-2 bottom-1 h-1 rounded-full border-b-4 border-dashed border-accent" />}
         {(known || saved) && (

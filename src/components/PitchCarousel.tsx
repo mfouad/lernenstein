@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 const SLIDES: { Icon: LucideIcon; title: string; text: string }[] = [
   { Icon: Music, title: 'Learn German from songs you love', text: 'Pick a song, press play, and read the lyrics line by line while the official video plays beside them.' },
   { Icon: Languages, title: 'Every word explained', text: 'A small English gloss sits under each word, and grammar is colour-coded: verbs, nouns, connectors and more.' },
-  { Icon: CircleHelp, title: 'Quiz yourself', text: 'Switch to the quiz and fill in the missing word or pick the right translation, line by line, in time with the music.' },
+  { Icon: CircleHelp, title: 'Quiz yourself', text: 'Switch to the quiz and pick the missing word in each line from memory. Stuck? Listen to that part of the song.' },
   { Icon: BookOpenText, title: 'Build your own word list', text: 'Save words you want to remember. Everything runs in your browser, and nothing you do leaves your device.' },
 ];
 

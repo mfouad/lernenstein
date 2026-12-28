@@ -7,14 +7,14 @@ type Size = 'sm' | 'lg';
 // Large strips set their font size to the word size so em spacing follows it.
 const EM = { fontSize: 'var(--word-size, 3.75rem)' };
 
-// A line's words in German order. With chunks on, they're grouped into boxes
+// A line's words in German order. In the grammar style they're grouped into boxes
 // (subject outlined, verb filled) and a line runs under the sentence from the
 // verb to its partner at the end (the verb bracket). Used by both views.
 // The large size scales with --word-size: spacing is in em of that size.
 export function ChunkStrip({ tokens, size, blank, center, hint }: { tokens: Token[]; size: Size; blank?: Token; center?: boolean; hint?: boolean }) {
-  const { chunks, hideGrammar, gstyle } = useSettings();
+  const { gstyle } = useSettings();
   const big = size === 'lg';
-  if (!chunks || hideGrammar || gstyle === 'plain') {
+  if (gstyle !== 'grammar') {
     return (
       <div className={`flex flex-wrap items-start ${center ? 'justify-center' : ''} ${big ? 'gap-x-[0.7em] gap-y-[0.35em]' : 'gap-x-2.5 gap-y-2'}`} style={big ? EM : undefined}>
         {tokens.map((t, i) => <Word key={i} token={t} size={size} blank={t === blank} hint={hint} />)}

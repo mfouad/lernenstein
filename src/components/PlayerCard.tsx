@@ -1,10 +1,9 @@
 import { Clock, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import YouTube, { type YouTubeEvent, type YouTubePlayer } from 'react-youtube';
-import { buildQuiz } from '../lib/quiz.ts';
 import { addPoint, lineToVideo, videoToLine, type SyncPoint } from '../lib/sync.ts';
 import { usePlayback } from '../store/playback.ts';
-import { useSettings } from '../store/settings.ts';
+import { useSettings, type Mode } from '../store/settings.ts';
 import type { AnalyzedSong, LibraryItem } from '../types.ts';
 import { fmt } from './FullLine.tsx';
 
@@ -18,7 +17,7 @@ export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: Anal
   const { active, time, playing, seekTo, goTo } = usePlayback();
   const pausedAt = useRef('');
   const resume = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const replayAt = useRef(0);
+  const versesOn = useRef(false); // "play verses" has started: its seek has landed
   const synced = song?.lines[0]?.time != null;
 
   // Follow the video: pick the active line, and replay it while repeating.
@@ -31,29 +30,21 @@ export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: Anal
       const t = videoToLine(await p.getCurrentTime(), pts);
       const pb = usePlayback.getState();
       pb.set({ time: t });
-      // Memory quiz: the song doesn't drive the lines, the answers do.
-      if (useSettings.getState().mode === 'quiz' && useSettings.getState().quizStyle === 'memory') return;
+      // "Play verses" (quiz and write mode) stops by itself.
+      if (pb.playUntil == null) versesOn.current = false;
+      else if (pb.playing && t < pb.playUntil) versesOn.current = true;
+      else if (pb.playing && versesOn.current) {
+        p.pauseVideo();
+        pb.set({ playUntil: null });
+        return;
+      }
+      // Quiz and write mode: the song doesn't drive the lines, the answers do.
+      if (fromMemory(useSettings.getState().mode)) return;
       if (!pb.playing) return;
       const lines = song.lines;
       const cur = lines[pb.active];
       const nextTime = lines[pb.active + 1]?.time;
-      const quiz = useSettings.getState().mode === 'quiz';
-      const retry = useSettings.getState().quizStyle === 'retry';
-      const reps = quiz ? 0 : useSettings.getState().repeat; // quiz mode has no repeat
-      // Quiz: a line that ends with its word not picked plays again, after the pause.
-      if (quiz && retry && cur?.time != null && nextTime != null && t >= nextTime - 0.05 && t < nextTime + 1.5
-        && buildQuiz(song)[pb.active] && !pb.solved[pb.active]) {
-        if (Date.now() - replayAt.current < 1000) return; // the seek hasn't shown up in the time yet
-        replayAt.current = Date.now();
-        p.seekTo(lineToVideo(cur.time, pts), true);
-        const secs = useSettings.getState().pause;
-        if (secs > 0) {
-          p.pauseVideo();
-          clearTimeout(resume.current);
-          resume.current = setTimeout(() => p.playVideo(), secs * 1000);
-        }
-        return;
-      }
+      const reps = useSettings.getState().repeat;
       if (cur?.time != null && nextTime != null && t >= nextTime - 0.05 && t < nextTime + 1.5 && pb.pass < reps) {
         p.seekTo(lineToVideo(cur.time, pts), true);
         pb.set({ pass: pb.pass + 1 });
@@ -72,20 +63,22 @@ export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: Anal
       let idx = 0;
       lines.forEach((l, i) => { if (l.time != null && l.time <= t + 0.1) idx = i; });
       if (idx !== pb.active) {
-        // Flow: a line that goes by unanswered breaks the streak.
-        if (quiz && !retry && idx === pb.active + 1 && buildQuiz(song)[pb.active] && !pb.solved[pb.active]) {
-          pb.set({ streak: 0, missed: { ...pb.missed, [pb.active]: true } });
-        }
         pb.set({ active: idx, pass: 0 });
       }
     }, 200);
     return () => { clearInterval(id); clearTimeout(resume.current); };
   }, [song, synced, item.slug, item.sync]);
 
+  // A link to a line: the video is cued there, without playing. (A seek would
+  // start it.) Fixed when the link opens, so new sync points don't cue it again.
+  const startAt = usePlayback((s) => s.startAt);
+  const start = useMemo(() => (startAt == null ? null : Math.max(0, lineToVideo(startAt, points))), [startAt, item.slug]);
+
   // Seeks requested elsewhere (clicking a line, prev/next).
   useEffect(() => {
     if (seekTo == null) return;
     player.current?.seekTo(lineToVideo(seekTo, useSettings.getState().syncs[item.slug] ?? item.sync ?? NO_POINTS), true);
+    versesOn.current = false;
     if (usePlayback.getState().restart) player.current?.playVideo();
     usePlayback.getState().set({ seekTo: null, restart: false });
   }, [seekTo, item.slug, item.sync]);
@@ -127,18 +120,15 @@ export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: Anal
   const video = (
     // The player stays visible and uncovered (YouTube terms, CLAUDE.md): at least
     // 200px tall, even where 20% of the screen would be less.
-    <div className={`overflow-hidden bg-black ${bare ? 'h-[max(20dvh,200px)] w-full' : 'h-[220px] rounded-xl'}`}>
+    <div className={`video-frame overflow-hidden bg-black ${bare ? 'h-[max(20dvh,200px)] w-full' : 'h-[220px] rounded-xl'}`}>
         {item.youtubeId ? (
           <YouTube
             videoId={item.youtubeId}
             className="size-full"
             iframeClassName="size-full"
-            opts={{ playerVars: bare ? { playsinline: 1, rel: 0, fs: 0, disablekb: 1, iv_load_policy: 3 } : { playsinline: 1, rel: 0 } }}
+            opts={{ playerVars: { playsinline: 1, rel: 0, ...(bare ? { fs: 0, disablekb: 1, iv_load_policy: 3 } : {}), ...(start == null ? {} : { start }) } }}
             onReady={(e: YouTubeEvent) => { player.current = e.target; e.target.setPlaybackRate(useSettings.getState().speed); }}
-            onStateChange={(e: YouTubeEvent<number>) => {
-              const pb = usePlayback.getState();
-              pb.set({ playing: e.data === 1, ...(e.data === 0 && useSettings.getState().mode === 'quiz' ? { finished: true } : {}) });
-            }}
+            onStateChange={(e: YouTubeEvent<number>) => usePlayback.getState().set({ playing: e.data === 1 })}
           />
         ) : (
           <div className="grid size-full place-items-center p-6 text-center text-sm text-[#c9d1df]">No video for this item yet.</div>
@@ -162,13 +152,13 @@ export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: Anal
       <p className="mb-0 mt-2 text-center text-xs text-faint">Press <kbd className="rounded border border-line2 bg-surface2 px-1.5 font-mono text-[11px]">Space</kbd> to pause or play</p>
       <div className="mt-3 grid gap-2.5">
         <OptionRow label="Repeat">
-          <Options value={mode === 'quiz' ? 0 : repeat} options={[[0, 'Off'], [1, '1×'], [2, '2×'], [3, '3×']]} onChange={(v) => set({ repeat: v })} aria="Repeat each line" disabled={mode === 'quiz'} />
+          <Options value={fromMemory(mode) ? 0 : repeat} options={[[0, 'Off'], [1, '1×'], [2, '2×'], [3, '3×']]} onChange={(v) => set({ repeat: v })} aria="Repeat each line" disabled={fromMemory(mode)} />
         </OptionRow>
         <OptionRow label="Speed">
           <Options value={speed} options={SPEEDS.map((v) => [v, `${v}x`] as const)} onChange={(v) => set({ speed: v })} aria="Playback speed" mono />
         </OptionRow>
         <OptionRow label="Pause">
-          <Options value={pause} options={[[0, 'Off'], [2, '2s'], [5, '5s'], [10, '10s']]} onChange={(v) => set({ pause: v })} aria="Pause after each line" />
+          <Options value={pause} options={[[0, 'Off'], [2, '2s'], [5, '5s'], [10, '10s']]} onChange={(v) => set({ pause: v })} aria="Pause after each line" disabled={fromMemory(mode)} />
         </OptionRow>
         {synced && (
           <OptionRow label="Sync">
@@ -212,6 +202,7 @@ export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: Anal
 }
 
 const NO_POINTS: SyncPoint[] = [];
+const fromMemory = (mode: Mode) => mode === 'quiz' || mode === 'write';
 const SPEEDS = [0.7, 0.8, 0.9, 1] as const;
 
 function OptionRow({ label, children }: { label: string; children: React.ReactNode }) {

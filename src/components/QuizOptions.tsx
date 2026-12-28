@@ -2,21 +2,24 @@ import { CircleHelp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { QuizQuestion } from '../lib/quiz.ts';
 import { usePlayback } from '../store/playback.ts';
+import type { AnalyzedSong, LibraryItem } from '../types.ts';
+import { PlayVerses } from './HelpButton.tsx';
 
 // The words to pick from under the hidden one. A right pick fills the gap and
-// the song carries on; a wrong one is crossed out. If the line ends with no
-// right pick, the player plays the line again, or in flow style carries on
-// (see PlayerCard).
-export function QuizOptions({ line, question, solved, advance }: { line: number; question: QuizQuestion | null; solved: boolean; advance?: () => void }) {
+// moves on to the next line; a wrong one is crossed out. The song only plays
+// when asked to, with "Play verses".
+export function QuizOptions({ song, item, line, question, solved, advance }: { song: AnalyzedSong; item: LibraryItem; line: number; question: QuizQuestion | null; solved: boolean; advance: () => void }) {
   const [wrong, setWrong] = useState<string[]>([]);
   useEffect(() => setWrong([]), [line]);
 
-  // After a right pick, `advance` (memory quiz) moves on once the gap has shown its word.
+  useEffect(() => () => usePlayback.getState().set({ playUntil: null, pop: null }), []); // leaving the mode
+
+  // After a right pick, `advance` moves on once the gap has shown its word.
   const advanceRef = useRef(advance);
   advanceRef.current = advance;
   useEffect(() => {
     if (!solved) return;
-    const id = setTimeout(() => advanceRef.current?.(), 700);
+    const id = setTimeout(() => advanceRef.current(), 700);
     return () => clearTimeout(id);
   }, [solved, line]);
 
@@ -29,7 +32,7 @@ export function QuizOptions({ line, question, solved, advance }: { line: number;
       return;
     }
     // A clean answer earns more, and a streak adds a bonus; one that took a
-    // wrong pick or came after the line went by earns a little.
+    // wrong pick earns a little.
     const clean = !pb.missed[line];
     const streak = clean ? pb.streak + 1 : 0;
     const points = clean ? 10 + Math.min(streak - 1, 9) * 2 : 3;
@@ -38,7 +41,7 @@ export function QuizOptions({ line, question, solved, advance }: { line: number;
       score: pb.score + points,
       streak,
       best: Math.max(pb.best, streak),
-      pop: { id: (pb.pop?.id ?? 0) + 1, points, streak },
+      pop: { id: (pb.pop?.id ?? 0) + 1, points },
     });
   };
 
@@ -63,23 +66,26 @@ export function QuizOptions({ line, question, solved, advance }: { line: number;
 
   if (!question) return <div className="h-16" />;
   return (
-    <div className="relative flex items-center gap-2.5 md:justify-center md:gap-3">
-    <div role="group" aria-label="Pick the hidden word" className="grid min-w-0 flex-1 grid-cols-2 gap-2.5 md:flex md:h-16 md:flex-none md:items-center md:justify-center md:gap-3 md:overflow-hidden">
+    <div className="flex items-center gap-2.5 md:gap-3">
+    <div role="group" aria-label="Pick the hidden word" className="grid min-w-0 flex-1 grid-cols-2 gap-2.5 md:flex md:min-h-16 md:flex-wrap md:items-center md:justify-center">
       {question.options.map((o, i) => {
         const right = solved && o === question.answer;
         const bad = wrong.includes(o);
         return (
           <button key={o} type="button" disabled={solved || bad} onClick={() => pick(o)}
-            className={`flex h-11 min-w-0 cursor-pointer items-center justify-center gap-2.5 rounded-xl border-2 px-3 text-lg font-bold md:h-14 md:justify-start md:px-5 md:text-2xl ${right ? 'border-good bg-surface2 text-good' : bad ? 'border-line text-faint line-through decoration-2 opacity-60' : 'border-line2 bg-surface2 text-ink hover:border-accent'} disabled:cursor-default`}>
+            className={`flex h-11 min-w-0 cursor-pointer items-center justify-center gap-2.5 rounded-xl border-2 px-3 text-lg font-bold md:h-14 md:max-w-full md:justify-start md:px-4 md:text-xl 2xl:px-5 2xl:text-2xl ${right ? 'border-good bg-surface2 text-good' : bad ? 'border-line text-faint line-through decoration-2 opacity-60' : 'border-line2 bg-surface2 text-ink hover:border-accent'} disabled:cursor-default`}>
             <span className="font-mono text-[11px] font-semibold text-faint">{i + 1}</span><span className="truncate">{o}</span>
           </button>
         );
       })}
     </div>
+    <div className="flex shrink-0 flex-col gap-2.5 self-stretch md:contents">
+    <PlayVerses song={song} item={item} className="min-h-11 w-11 flex-1 md:order-first md:size-14 md:flex-none" />
     <button type="button" aria-label="Show a hint: the word's translation" title="Hint (H)" aria-pressed={hinted} disabled={solved || hinted} onClick={hint}
-      className={`grid w-11 shrink-0 cursor-pointer place-items-center self-stretch rounded-xl border-2 md:absolute md:right-0 md:size-14 md:self-auto ${hinted ? 'border-accent text-accent' : 'border-line2 bg-surface2 text-muted hover:border-accent hover:text-ink'} disabled:cursor-default`}>
+      className={`grid min-h-11 w-11 flex-1 cursor-pointer place-items-center rounded-xl border-2 md:size-14 md:flex-none ${hinted ? 'border-accent text-accent' : 'border-line2 bg-surface2 text-muted hover:border-accent hover:text-ink'} disabled:cursor-default`}>
       <CircleHelp size={24} />
     </button>
+    </div>
     </div>
   );
 }

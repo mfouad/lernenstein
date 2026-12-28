@@ -10,16 +10,16 @@ import { ChunkStrip } from './ChunkStrip.tsx';
 // Every line as a chunk strip (see ChunkStrip), with its translation below.
 export function LyricsTable({ song }: { song: AnalyzedSong }) {
   const { active, goTo } = usePlayback();
-  const { learned, hideGrammar, chunks, gstyle } = useSettings();
+  const { learned, gstyle, hideTranslation } = useSettings();
   const activeRef = useRef<HTMLDivElement>(null);
   useEffect(() => { activeRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [active]);
-  const marks = !hideGrammar && gstyle !== 'plain';
+  const marks = gstyle === 'grammar';
 
   return (
     <section className="rounded-2xl border border-line bg-surface px-6 pb-3 pt-6">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-        <span className="eyebrow">Lyrics table</span>
-        {marks && chunks && (
+        <span className="eyebrow">Full lyrics</span>
+        {marks && (
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
             <span className="flex items-center gap-1.5"><span className="h-0.5 w-6 bg-(--slot-2)" />verb … its partner at the end</span>
             <span className="flex items-center gap-1.5"><span className="size-3 rounded border border-(--slot-1)" />who does it</span>
@@ -41,7 +41,7 @@ export function LyricsTable({ song }: { song: AnalyzedSong }) {
               {line.tokens.length > 0
                 ? <ChunkStrip tokens={line.tokens} size="sm" />
                 : <div className="text-sm text-faint">{line.text}</div>}
-              {line.translation && <div className="pt-1 text-[13px] text-muted">{shortTranslation(line.translation)}</div>}
+              {line.translation && <div className={`pt-1 text-[13px] text-muted transition ${hideTranslation ? 'blur-sm hover:blur-none' : ''}`}>{shortTranslation(line.translation)}</div>}
             </div>
           </div>
         );

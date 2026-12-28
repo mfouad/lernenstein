@@ -1,4 +1,4 @@
-import type { Pos } from '../types.ts';
+import type { Pos, Token } from '../types.ts';
 
 const VERBS: Pos[] = ['V', 'MOD', 'AUX'];
 const firstAlt = (s: string) => s.split(/\s*\/\s*/)[0].trim();
@@ -27,3 +27,6 @@ export function shortTranslation(text: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+// A line without a translation gets its words' glosses in a row.
+export const glossRow = (tokens: Token[]) => tokens.filter((t) => t.gloss).map((t) => shortGloss(t.gloss, t.pos)).join(' · ');

@@ -36,8 +36,3 @@ export const FORM_INFO: Record<FormKey, { short: string; name: string }> = {
 };
 
 export const FORM_ORDER = Object.keys(FORM_INFO) as FormKey[];
-
-// Shape-based underline per part of speech (works without color).
-export const UNDERLINE: Partial<Record<Pos, string>> = {
-  N: 'double', V: 'solid', AUX: 'solid', MOD: 'solid', PRT: 'solid', PRON: 'dashed', ADJ: 'dotted', ADV: 'dotted',
-};

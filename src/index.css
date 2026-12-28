@@ -5,7 +5,7 @@
 :root {
   --bg: #F5F3EE; --surface: #FFFFFF; --surface2: #F0EDE6; --line: #E3DED3; --line2: #CFC8BA;
   --ink: #141821; --muted: #525A6A; --faint: #646B7B; --accent: #1F66C9; --en: #A1520B;
-  --good: #15803D; --on: #FFFFFF; --lane: rgba(194, 65, 12, 0.06);
+  --good: #15803D; --bad: #C62828; --on: #FFFFFF; --lane: rgba(194, 65, 12, 0.06);
   --pos-N: #1D5FBF; --pos-V: #C2410C; --pos-AUX: #C2410C; --pos-MOD: #BE185D; --pos-PRON: #6D3FD6;
   --pos-ADJ: #15803D; --pos-ADV: #0F766E; --pos-DET: #525A6A; --pos-CONN: #A21C7A; --pos-PREP: #8A6A00;
   --pos-PRT: #B45309; --pos-NUM: #525A6A; --pos-INTJ: #525A6A; --pos-X: #525A6A;
@@ -15,7 +15,7 @@
 .dark {
   --bg: #0B0F17; --surface: #111723; --surface2: #1A2233; --line: #242D3F; --line2: #364057;
   --ink: #F4F6FA; --muted: #A3ACBD; --faint: #8A93A6; --accent: #6CB6FF; --en: #F2B872;
-  --good: #4ADE80; --on: #0B0F17; --lane: rgba(255, 154, 92, 0.07);
+  --good: #4ADE80; --bad: #FF7B7B; --on: #0B0F17; --lane: rgba(255, 154, 92, 0.07);
   --pos-N: #6FB7FF; --pos-V: #FF9A5C; --pos-AUX: #FF9A5C; --pos-MOD: #FF7AA2; --pos-PRON: #B59CFF;
   --pos-ADJ: #6FE0A6; --pos-ADV: #4FD1C5; --pos-DET: #C3CAD7; --pos-CONN: #F19AD2; --pos-PREP: #E8C95F;
   --pos-PRT: #FFBE8C; --pos-NUM: #C3CAD7; --pos-INTJ: #C3CAD7; --pos-X: #C3CAD7;
@@ -42,6 +42,7 @@
   --color-accent: var(--accent);
   --color-en: var(--en);
   --color-good: var(--good);
+  --color-bad: var(--bad);
   --color-on: var(--on);
   --font-sans: Digits, Inter, system-ui, sans-serif;
   --font-mono: Digits, 'JetBrains Mono', ui-monospace, monospace;
@@ -70,8 +71,17 @@ body {
   25% { opacity: 1; }
   100% { opacity: 0; transform: translateY(-30px) scale(1.2); }
 }
+/* The score poster springs into view. */
+@keyframes card-pop {
+  0% { opacity: 0; transform: scale(0.3) rotate(6deg); }
+  65% { opacity: 1; transform: scale(1.04) rotate(-1deg); }
+  100% { transform: none; }
+}
+.card-pop { animation: card-pop 0.35s ease-out; }
+/* Its backdrop doesn't cover the video. */
+:root:has([data-score-modal]) .video-frame { position: relative; z-index: 60; }
 .score-pop { animation: score-pop 0.5s ease-out; }
 .score-float { animation: score-float 1s ease-out forwards; }
 @media (prefers-reduced-motion: reduce) {
-  .score-pop, .score-float { animation: none; }
+  .score-pop, .score-float, .card-pop { animation: none; }
 }

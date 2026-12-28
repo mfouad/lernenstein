@@ -61,4 +61,5 @@ export interface LibraryItem {
   level: string;
   why_it_works: string;
   sync?: SyncPoint[]; // default sync points shipped with the entry
+  sharedBy?: string; // who sent it, for entries saved from a shared link
 }

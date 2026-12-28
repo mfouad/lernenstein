@@ -14,6 +14,7 @@ interface RawEntry {
   level: string;
   why_it_works: string;
   sync?: SyncPoint[];
+  sharedBy?: string; // only in this browser's saved library, never in data/library.json
 }
 
 export interface RawLibrary {
@@ -35,6 +36,7 @@ export function loadLibrary(raw: RawLibrary): LibraryItem[] {
     level: e.level,
     why_it_works: e.why_it_works,
     sync: e.sync,
+    sharedBy: e.sharedBy,
   });
   return [...raw.songs.map(map('song')), ...raw.poems.map(map('poem'))];
 }
@@ -54,6 +56,7 @@ export function serializeLibrary(items: LibraryItem[]): RawLibrary {
     level: i.level,
     why_it_works: i.why_it_works,
     ...(i.sync?.length ? { sync: [...i.sync].sort((a, b) => a.line - b.line) } : {}),
+    ...(i.sharedBy ? { sharedBy: i.sharedBy } : {}),
   });
   return {
     songs: items.filter((i) => i.kind === 'song').map(entry),

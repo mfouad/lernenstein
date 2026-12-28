@@ -34,13 +34,11 @@ describe('studio helpers', () => {
 });
 
 describe('routes', () => {
-  it('parses hash routes', async () => {
-    const { parseRoute, studioHref } = await import('../src/lib/route.ts');
-    expect(parseRoute('')).toEqual({ page: 'library' });
-    expect(parseRoute('#/play')).toEqual({ page: 'play' });
-    expect(parseRoute('#/library')).toEqual({ page: 'library' });
-    expect(parseRoute('#/studio')).toEqual({ page: 'studio', slug: undefined });
-    expect(parseRoute(studioHref('a b'))).toEqual({ page: 'studio', slug: 'a b' });
+  it('parses the pages', async () => {
+    const { parsePath, studioHref } = await import('../src/lib/route.ts');
+    expect(parsePath('/')).toEqual({ page: 'library' });
+    expect(parsePath('/studio')).toEqual({ page: 'studio', slug: undefined });
+    expect(parsePath(studioHref('demo-song'))).toEqual({ page: 'studio', slug: 'demo-song' });
   });
 });
 

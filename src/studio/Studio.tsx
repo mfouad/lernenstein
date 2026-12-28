@@ -1,12 +1,14 @@
-import { ArrowDown, ArrowUp, Copy, Download, ExternalLink, Play, Plus, RotateCcw, Smartphone, Trash2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, ExternalLink, Play, Plus, RotateCcw, Smartphone, Trash2, Upload, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadLibrary, type RawLibrary } from '../data/library.ts';
-import { playInApp } from '../lib/play.ts';
+import { Link } from 'wouter';
+import { isLocal, openSong, songPath } from '../lib/route.ts';
 import { addPoint, type SyncPoint } from '../lib/sync.ts';
 import { useSettings } from '../store/settings.ts';
 import type { LibraryItem, Source } from '../types.ts';
+import { ShareButton } from './ShareButton.tsx';
 import { Prefill } from './Prefill.tsx';
-import { blankItem, loadDraft, parseYoutubeId, saveDraft, shipped, toJson, validate } from './draft.ts';
+import { blankItem, loadDraft, onDraftChange, parseYoutubeId, saveDraft, shipped, toJson, validate } from './draft.ts';
 
 const field = 'h-9 w-full rounded-[10px] border border-line2 bg-surface2 px-2.5 text-sm text-ink outline-none focus:border-accent';
 const btn = 'no-underline flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] border border-line2 bg-surface2 px-3 text-[13px] font-semibold text-ink disabled:cursor-default disabled:opacity-40';
@@ -24,6 +26,7 @@ export default function Studio({ slug: wanted }: { slug?: string }) {
 
   useEffect(() => { document.documentElement.classList.toggle('dark', theme === 'dark'); }, [theme]);
   useEffect(() => { saveDraft(items); }, [items]);
+  useEffect(() => onDraftChange(() => setItems(loadDraft())), []);
 
   const problems = useMemo(() => validate(items), [items]);
   const fatal = problems.some((p) => p.fatal);
@@ -33,9 +36,14 @@ export default function Studio({ slug: wanted }: { slug?: string }) {
   const shown = items.filter((i) => `${i.title} ${i.by} ${i.slug}`.toLowerCase().includes(query.toLowerCase()));
 
   const flash = (m: string) => { setNote(m); setTimeout(() => setNote(''), 2500); };
+  // Favourites are kept by slug: they follow a rename, and a deleted song's slug must not mark a later song.
+  const setFavourites = (change: (all: string[]) => string[]) => useSettings.getState().set({ favourites: change(useSettings.getState().favourites) });
   const patch = (p: Partial<LibraryItem>) => {
     setItems((all) => all.map((i, n) => (n === index ? { ...i, ...p } : i)));
-    if (p.slug !== undefined) setSlug(p.slug);
+    if (p.slug === undefined) return;
+    setSlug(p.slug);
+    const to = p.slug;
+    if (!items.some((i) => i.slug === to)) setFavourites((all) => all.map((f) => (f === slug ? to : f)));
   };
   const add = (kind: LibraryItem['kind']) => {
     const item = blankItem(kind, new Set(items.map((i) => i.slug)));
@@ -46,6 +54,7 @@ export default function Studio({ slug: wanted }: { slug?: string }) {
     if (!current || !confirm(`Delete "${current.title}"?`)) return;
     const next = items.filter((_, n) => n !== index);
     setItems(next);
+    setFavourites((all) => all.filter((f) => f !== current.slug));
     setSlug(next[Math.min(index, next.length - 1)]?.slug ?? '');
   };
   const move = (d: number) => {
@@ -56,19 +65,13 @@ export default function Studio({ slug: wanted }: { slug?: string }) {
     setItems(next);
   };
   const reset = () => {
-    if (!confirm('Discard all studio edits and go back to the shipped library?')) return;
+    if (!confirm('Go back to the shipped library? This discards all Studio edits and deletes the songs saved only in this browser.')) return;
     const next = shipped();
     setItems(next);
+    setFavourites((all) => all.filter((f) => next.some((i) => i.slug === f)));
     setSlug(next[0]?.slug ?? '');
   };
 
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([toJson(items)], { type: 'application/json' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'library.json' });
-    a.click();
-    URL.revokeObjectURL(url);
-    flash('Downloaded library.json');
-  };
   const copy = async () => {
     try { await navigator.clipboard.writeText(toJson(items)); flash('Copied to clipboard'); } catch { flash('Copy failed'); }
   };
@@ -90,17 +93,20 @@ export default function Studio({ slug: wanted }: { slug?: string }) {
     <div className="min-h-screen bg-bg text-ink">
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-3 px-4 py-3.5 md:px-7">
-          <div className="text-[28px] font-extrabold leading-none tracking-tight">Lernen<span className="text-en">stein</span> <span className="font-mono text-sm font-semibold uppercase tracking-widest text-faint">Studio</span></div>
-          <a href="#/play" className="text-sm text-accent underline">Back to the app</a>
-          <a href="#/" className="text-sm text-accent underline">Library</a>
+          <div className="text-[28px] font-extrabold leading-none tracking-tight"><Link href="/" aria-label="Lernenstein, to the library" title="To the library" className="text-ink no-underline">Lernen<span className="text-en">stein</span></Link> <span className="font-mono text-sm font-semibold uppercase tracking-widest text-faint">Studio</span></div>
+          <Link href={songPath(useSettings.getState())} className="text-sm text-accent underline">Back to the app</Link>
+          <Link href="/" className="text-sm text-accent underline">Library</Link>
           <div className="flex-1" />
           {note && <span role="status" className="text-sm text-good">{note}</span>}
-          <span className="font-mono text-xs text-muted">{items.length} entries{dirty ? ' · edited' : ''}</span>
-          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => importFile(e.target.files?.[0])} />
-          <button type="button" className={btn} onClick={() => fileRef.current?.click()}><Upload size={15} />Import</button>
-          <button type="button" className={btn} onClick={reset} disabled={!dirty}><RotateCcw size={15} />Reset</button>
-          <button type="button" className={btn} onClick={copy} disabled={fatal}><Copy size={15} />Copy JSON</button>
-          <button type="button" className={`${btn} !border-accent !bg-accent !text-bg`} onClick={download} disabled={fatal}><Download size={15} />Export JSON</button>
+          <span className="font-mono text-xs text-muted">{isLocal ? `${items.length} entries` : `${items.length} of your own`}{isLocal && dirty ? ' · edited' : ''}</span>
+          {isLocal && <>
+            <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => importFile(e.target.files?.[0])} />
+            <button type="button" className={btn} onClick={() => fileRef.current?.click()}><Upload size={15} />Import</button>
+            <button type="button" className={btn} onClick={reset} disabled={!dirty}><RotateCcw size={15} />Reset</button>
+            <button type="button" className={btn} onClick={copy} disabled={fatal}><Copy size={15} />Copy JSON</button>
+          </>}
+          {current && <ShareButton item={current} text className={`${btn} !border-accent !bg-accent !text-on`}
+            blocked={problems.some((p) => p.fatal && p.slug === current.slug)} />}
         </div>
       </header>
 
@@ -136,13 +142,13 @@ export default function Studio({ slug: wanted }: { slug?: string }) {
             <Editor key={index} item={current} patch={patch} problems={problems.filter((p) => p.slug === current.slug)}
               onDelete={remove} onMove={move} canUp={index > 0} canDown={index < items.length - 1} />
           ) : (
-            <p className="rounded-2xl border border-line bg-surface p-10 text-muted">No entries. Add a song or a poem.</p>
+            <p className="rounded-2xl border border-line bg-surface p-10 text-muted">{isLocal ? 'No entries. Add a song or a poem.' : 'You have no songs of your own yet. Add a song or a poem; it stays in this browser.'}</p>
           )}
-          <details className="mt-4 rounded-2xl border border-line bg-surface p-4">
+          {isLocal && <details className="mt-4 rounded-2xl border border-line bg-surface p-4">
             <summary className="cursor-pointer text-sm font-semibold">JSON preview</summary>
             <p className="text-xs text-muted">Save the export as <code>data/library.json</code> to replace the library.</p>
             <pre className="max-h-96 overflow-auto font-mono text-xs">{toJson(items)}</pre>
-          </details>
+          </details>}
         </main>
       </div>
     </div>
@@ -167,7 +173,7 @@ function Editor({ item, patch, problems, onDelete, onMove, canUp, canDown }: {
     <section className="rounded-2xl border border-line bg-surface p-5">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <h2 className="m-0 flex-1 text-lg font-bold">{item.title || '(no title)'}</h2>
-        <button type="button" className={btn} onClick={() => playInApp(item)}><Play size={15} />Play in app</button>
+        <button type="button" className={btn} onClick={() => { if (item.source !== 'link') openSong({ slug: item.slug }); else if (item.lyricsUrl) window.open(item.lyricsUrl, '_blank', 'noopener'); }}><Play size={15} />Play in app</button>
         {item.youtubeId && <a className={btn} href={`https://www.youtube.com/watch?v=${item.youtubeId}`} target="_blank" rel="noreferrer"><ExternalLink size={15} />YouTube</a>}
         {item.lyricsUrl && <a className={btn} href={item.lyricsUrl} target="_blank" rel="noreferrer"><ExternalLink size={15} />{item.source === 'lrclib' ? 'LRCLIB' : 'Lyrics'}</a>}
         <button type="button" className={btn} aria-label="Move up" onClick={() => onMove(-1)} disabled={!canUp}><ArrowUp size={15} /></button>
@@ -194,7 +200,7 @@ function Editor({ item, patch, problems, onDelete, onMove, canUp, canDown }: {
         {nullable('lyricsUrl', 'Lyrics URL', (v) => v.trim() || null)}
         <Field label="Source">
           <select className={field} value={item.source} onChange={(e) => patch({ source: e.target.value as Source })}>
-            {SOURCES.map((s) => <option key={s}>{s}</option>)}
+            {SOURCES.filter((s) => isLocal || s !== 'static').map((s) => <option key={s}>{s}</option>)}
           </select>
         </Field>
         <Field label="Rights">

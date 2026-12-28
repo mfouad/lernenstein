@@ -4,15 +4,10 @@ import { FORM_ORDER } from '../lib/grammar.ts';
 import type { SyncPoint } from '../lib/sync.ts';
 import type { FormKey, Pos } from '../types.ts';
 
-export type Mode = 'line' | 'table' | 'quiz';
-// flow: the song never stops; retry: a missed line plays again; memory: no
-// song, you go line by line and fill the words from memory
-export type QuizStyle = 'flow' | 'retry' | 'memory';
-export type MainLang = 'de' | 'en';
-export type GrammarStyle = 'plain' | 'color' | 'underline' | 'chips';
-export type View = 'all' | 'new' | 'known' | 'nv';
+export type Mode = 'line' | 'table' | 'quiz' | 'write';
+// grammar: a word-type chip on every word, and the words grouped into chunks with the verb bracket
+export type GrammarStyle = 'plain' | 'grammar';
 export type Theme = 'dark' | 'light';
-export type GlossSize = 0 | 1 | 2;
 
 export interface SavedWord {
   key: string; // lemma, lowercased
@@ -26,14 +21,9 @@ interface State {
   slug: string;
   theme: Theme;
   mode: Mode;
-  quizStyle: QuizStyle;
   gstyle: GrammarStyle;
-  main: MainLang; // which language is large in the full line view
-  chunks: boolean; // group words into chunks with the verb bracket
-  view: View;
   hideTranslation: boolean;
-  glossSize: GlossSize; // size of the word glosses in both views
-  hideGrammar: boolean;
+  writeEnglish: boolean; // write mode: the line in English below the field
   translateLines: boolean;
   learned: FormKey[];
   repeat: 0 | 1 | 2 | 3;
@@ -42,8 +32,11 @@ interface State {
   syncs: Record<string, SyncPoint[]>; // per song slug: line time = video time pairs
   known: Record<string, SavedWord>;
   saved: Record<string, SavedWord>;
-  set: (patch: Partial<Omit<State, 'set' | 'toggleWord' | 'toggleForm'>>) => void;
+  favourites: string[]; // song slugs, the latest first; a slug may have no song any more
+  shareName: string; // the last "Shared by" name
+  set: (patch: Partial<Omit<State, 'set' | 'toggleWord' | 'toggleFavourite' | 'toggleForm'>>) => void;
   toggleWord: (list: 'known' | 'saved', word: SavedWord) => void;
+  toggleFavourite: (slug: string) => void;
   toggleForm: (form: FormKey) => void;
 }
 
@@ -53,14 +46,9 @@ export const useSettings = create<State>()(
       slug: 'die-gedanken-sind-frei',
       theme: 'dark',
       mode: 'line',
-      quizStyle: 'retry',
-      gstyle: 'color',
-      main: 'de',
-      chunks: true,
-      view: 'all',
+      gstyle: 'plain',
       hideTranslation: false,
-      glossSize: 1,
-      hideGrammar: false,
+      writeEnglish: false,
       translateLines: false,
       learned: FORM_ORDER,
       repeat: 0,
@@ -69,6 +57,8 @@ export const useSettings = create<State>()(
       syncs: {},
       known: {},
       saved: {},
+      favourites: [],
+      shareName: '',
       set: (patch) => set(patch),
       toggleWord: (list, word) => set((s) => {
         const next = { ...s[list] };
@@ -76,19 +66,31 @@ export const useSettings = create<State>()(
         else next[word.key] = word;
         return { [list]: next };
       }),
+      toggleFavourite: (slug) => set((s) => ({
+        favourites: s.favourites.includes(slug) ? s.favourites.filter((f) => f !== slug) : [slug, ...s.favourites],
+      })),
       toggleForm: (form) => set((s) => ({
         learned: s.learned.includes(form) ? s.learned.filter((f) => f !== form) : [...s.learned, form],
       })),
     }),
     {
       name: 'lernenstein-settings',
-      version: 2,
+      version: 4,
+      // Stored data that isn't a list must not break the library.
+      merge: (stored, current) => {
+        const s = { ...current, ...(stored as Partial<State>) };
+        return { ...s, favourites: Array.isArray(s.favourites) ? s.favourites : [] };
+      },
       // v1 dropped the "slots" grammar style.
       migrate: (state, version) => {
-        const s = state as Omit<State, 'gstyle'> & { gstyle: string };
+        const s = state as Omit<State, 'gstyle'> & { gstyle: string; hideGrammar?: boolean };
         if (version < 1 && s.gstyle === 'slots') s.gstyle = 'color';
         // v2 enabled every form by default (the "forms I've learned" card is gone).
         if (version < 2) s.learned = FORM_ORDER;
+        // v3 renamed the "chips" style and made chunks a part of it.
+        if (version < 3 && s.gstyle === 'chips') s.gstyle = 'grammar';
+        // v4 kept only plain and grammar, and dropped the "hide grammar" switch.
+        if (version < 4 && (s.gstyle !== 'grammar' || s.hideGrammar)) s.gstyle = 'plain';
         return s as State;
       },
     },

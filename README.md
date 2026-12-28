@@ -31,6 +31,40 @@ IndexedDB and downloads it again only when a new build changes it.
 Public-domain songs and poems (folk songs, Goethe, Heine, Rilke) are the
 exception: their texts and annotations ship with the app in `public/pd/`.
 
+## Links
+
+Every song and mode has its own address:
+
+| Path | Opens |
+|---|---|
+| `/` | The library |
+| `/songs/<slug>` | A song or poem, line by line |
+| `/songs/<slug>/table` | Full lyrics |
+| `/songs/<slug>/quiz` | Quiz: fill in the missing words from memory |
+| `/songs/<slug>/write` | Write from memory |
+| `/studio/<slug>` | The Studio, where you add, edit and share your own songs |
+| `/shared#<data>` | A song someone shared |
+
+Add `?line=12` to a song's address to open it at that line. The host must send
+unknown paths to `index.html` (`wrangler.jsonc` does).
+
+## Your own songs
+
+On the published site the Studio adds and edits your own songs only; the built-in
+ones can be edited on localhost, where the Studio also exports `data/library.json`.
+Your songs are kept in your browser's `localStorage`; there is no server. The library marks them "On this device" (or with who shared them) and can show only
+those.
+
+The heart on a song puts it in **Favourites**, at the top of the library. That list is
+kept in `localStorage` too.
+
+Built-in songs are shared by their address (above). For your own songs, **Share**
+(in the library, the player and the Studio) makes a link with the song's index entry in it (title,
+artist, YouTube id, lyrics link, sync points) and, if you like, your name or X
+handle. The lyrics are not in the link. Whoever opens it gets the song, fetched
+from its sources, and can save it to their own library.
+On localhost the same box also exports `data/library.json`.
+
 ## Development
 
 ```bash

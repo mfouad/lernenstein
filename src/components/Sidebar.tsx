@@ -1,42 +1,9 @@
-import * as Switch from '@radix-ui/react-switch';
 import * as Tabs from '@radix-ui/react-tabs';
-import * as ToggleGroup from '@radix-ui/react-toggle-group';
-import { CircleCheck, EyeOff, Languages, List, Sparkles, Tag, X } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { useSettings, wordKey, type View } from '../store/settings.ts';
+import { X } from 'lucide-react';
+import { useSettings, wordKey } from '../store/settings.ts';
 import type { AnalyzedSong } from '../types.ts';
 
 const card = 'rounded-2xl border border-line bg-surface p-[18px]';
-
-export function ShowCard() {
-  const { view, hideTranslation, hideGrammar, set } = useSettings();
-  const views: [View, string, ReactNode][] = [
-    ['all', 'All words', <List size={16} />],
-    ['new', 'New only', <Sparkles size={16} />],
-    ['known', 'Known only', <CircleCheck size={16} />],
-    ['nv', 'Nouns + verbs', <Tag size={16} />],
-  ];
-  return (
-    <section className={card}>
-      <span className="eyebrow">Show</span>
-      <div className="mt-3 grid items-center gap-x-8 gap-y-3 md:grid-cols-2">
-        <ToggleGroup.Root type="single" value={view} onValueChange={(v) => v && set({ view: v as View })}
-          className="grid grid-cols-2 gap-1 rounded-[10px] border border-line bg-bg p-[3px]">
-          {views.map(([v, label, icon]) => (
-            <ToggleGroup.Item key={v} value={v}
-              className="flex cursor-pointer items-center gap-2 rounded-[7px] px-2.5 py-2 text-[13px] font-medium text-muted data-[state=on]:bg-surface2 data-[state=on]:text-ink data-[state=on]:shadow-[inset_0_0_0_1px_var(--line2)]">
-              {icon}{label}
-            </ToggleGroup.Item>
-          ))}
-        </ToggleGroup.Root>
-        <div>
-          <SwitchRow icon={<Languages size={15} className="text-en" />} label="Hide translation" checked={hideTranslation} onChange={(v) => set({ hideTranslation: v })} />
-          <SwitchRow icon={<EyeOff size={15} style={{ color: 'var(--pos-N)' }} />} label="Hide grammar" checked={hideGrammar} onChange={(v) => set({ hideGrammar: v })} border />
-        </div>
-      </div>
-    </section>
-  );
-}
 
 export function MyWordsCard({ song }: { song: AnalyzedSong | undefined }) {
   const { known, saved, toggleWord } = useSettings();
@@ -94,18 +61,5 @@ export function MyWordsCard({ song }: { song: AnalyzedSong | undefined }) {
         })}
       </Tabs.Root>
     </section>
-  );
-}
-
-function SwitchRow({ label, checked, onChange, icon, border }: { label: ReactNode; checked: boolean; onChange: (v: boolean) => void; icon?: ReactNode; border?: boolean }) {
-  return (
-    <label className={`flex cursor-pointer items-center gap-2.5 py-2.5 text-sm ${border ? 'border-t border-line' : ''}`}>
-      {icon && <span className="grid size-7 place-items-center rounded-lg bg-surface2">{icon}</span>}
-      <span className="flex-1">{label}</span>
-      <Switch.Root checked={checked} onCheckedChange={onChange}
-        className="relative h-5 w-9 shrink-0 cursor-pointer rounded-full bg-line2 p-0.5 data-[state=checked]:bg-accent">
-        <Switch.Thumb className="block size-4 rounded-full bg-white transition-transform data-[state=checked]:translate-x-4" />
-      </Switch.Root>
-    </label>
   );
 }

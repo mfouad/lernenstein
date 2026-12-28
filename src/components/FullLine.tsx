@@ -1,16 +1,20 @@
 import type { CSSProperties } from 'react';
-import { Flame, Zap } from 'lucide-react';
+import { Zap } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { shortGloss } from '../lib/gloss.ts';
-import { POS_INFO, UNDERLINE } from '../lib/grammar.ts';
+import { glossRow } from '../lib/gloss.ts';
+import { POS_INFO } from '../lib/grammar.ts';
 import { buildQuiz } from '../lib/quiz.ts';
+import { openSong } from '../lib/route.ts';
 import { useSettings } from '../store/settings.ts';
-import { useShallow } from 'zustand/react/shallow';
 import { QUIZ_RESET, usePlayback } from '../store/playback.ts';
-import type { AnalyzedSong, Pos } from '../types.ts';
+import type { AnalyzedSong, LibraryItem, Pos } from '../types.ts';
 import { LineTranslation } from './LineTranslation.tsx';
 import { ChunkStrip } from './ChunkStrip.tsx';
+import { ProgressBar } from './ProgressBar.tsx';
 import { QuizOptions } from './QuizOptions.tsx';
+import { ScoreBar } from './ScoreBar.tsx';
+import { ShareScore, useQuizScore } from './ScoreCard.tsx';
+import { firstTries } from '../lib/quizImage.ts';
 
 // The big words shrink in steps until the line fits: on one row if that's
 // possible above ONE_ROW_PX, otherwise no taller than FIT_HEIGHT, and never
@@ -36,14 +40,13 @@ function needsShrink(el: HTMLElement, px: number, limit: number): boolean {
 
 // `bare` (phone play mode) is just the line and, in the quiz, its options: the
 // score and the way back live in the bar above (see MobileLayout).
-export function FullLine({ song, bare, onExit }: { song: AnalyzedSong; bare?: boolean; onExit?: () => void }) {
+export function FullLine({ song, item, bare, onExit }: { song: AnalyzedSong; item: LibraryItem; bare?: boolean; onExit?: () => void }) {
   const { active, pass, goTo } = usePlayback();
   const solved = usePlayback((s) => !!s.solved[s.active]);
   const hinted = usePlayback((s) => !!s.hints[s.active]);
-  const { mode, quizStyle, set, repeat, learned, hideGrammar: grammarOff, hideTranslation, chunks, gstyle, main } = useSettings();
+  const { mode, repeat, learned, hideTranslation, gstyle } = useSettings();
   const quiz = mode === 'quiz';
   const question = quiz ? buildQuiz(song)[active] ?? null : null;
-  const hideGrammar = grammarOff || gstyle === 'plain';
   const fitRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [px, setPx] = useState(MAX_PX);
@@ -54,7 +57,7 @@ export function FullLine({ song, bare, onExit }: { song: AnalyzedSong; bare?: bo
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  useLayoutEffect(() => { setPx(MAX_PX); }, [song, active, chunks, gstyle, main, hideGrammar, hideTranslation, learned, width]);
+  useLayoutEffect(() => { setPx(MAX_PX); }, [song, active, gstyle, hideTranslation, learned, width]);
   useLayoutEffect(() => {
     const el = fitRef.current;
     if (el && px > MIN_PX && needsShrink(el, px, bare ? FIT_HEIGHT_BARE : FIT_HEIGHT)) {
@@ -62,53 +65,58 @@ export function FullLine({ song, bare, onExit }: { song: AnalyzedSong; bare?: bo
     }
   });
 
-  // Memory quiz: a right answer moves on to the next line that has a question.
-  const advance = quiz && quizStyle === 'memory' ? () => {
+  // Quiz: a right answer moves on to the next line that has a question.
+  const advance = () => {
     const pb = usePlayback.getState();
     if (pb.active !== active) return;
+    const next = buildQuiz(song).findIndex((x, i) => x && i > active);
+    if (next >= 0) pb.goTo(next, null); else pb.set({ finished: true });
+  };
+
+  // A line with no question is skipped, in the direction you were going.
+  const from = useRef(-1);
+  useLayoutEffect(() => {
+    if (!quiz) return;
     const qs = buildQuiz(song);
-    let i = active + 1;
-    while (i < song.lines.length && !qs[i]) i++;
-    if (i < song.lines.length) pb.goTo(i, null); else pb.set({ finished: true });
-  } : undefined;
+    if (!qs[active]) {
+      const asked = [...qs.keys()].filter((i) => qs[i]);
+      const after = asked.find((i) => i > active);
+      const before = asked.filter((i) => i < active).at(-1);
+      const to = active < from.current ? before ?? after : after ?? before;
+      if (to != null) usePlayback.getState().goTo(to, null);
+      return;
+    }
+    from.current = active;
+  }, [quiz, song, active]);
 
   const line = song.lines[active];
   if (!line) return null;
   const prev = song.lines[active - 1];
   const next = song.lines[active + 1];
   const q = line.question;
-  const de = main === 'de';
-  const translation = <LineTranslation text={line.text} given={line.translation} fallback={line.tokens.filter((t) => t.gloss).map((t) => shortGloss(t.gloss, t.pos)).join(' · ')} />;
-  const showQ = q && !hideGrammar && learned.includes(q === 'w' ? 'wQuestion' : 'ynQuestion');
+  const translation = <LineTranslation text={line.text} given={line.translation} fallback={glossRow(line.tokens)} />;
+  const showQ = q && gstyle === 'grammar' && learned.includes(q === 'w' ? 'wQuestion' : 'ynQuestion');
 
   if (bare) {
     return (
       <div className="flex min-h-0 flex-1 flex-col px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
-        {!quiz && (de ? translation : <p className="m-0 text-lg text-muted">{line.text}</p>)}
+        {!quiz && translation}
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
           <div ref={fitRef} className="w-full min-w-0" style={{ '--word-size': `${px}px` } as CSSProperties}>
             <ChunkStrip key={active} tokens={line.tokens} size="lg" blank={question && !solved ? line.tokens[question.index] : undefined} center={quiz} hint={hinted} />
           </div>
         </div>
-        {quiz && <div className="pt-2"><QuizOptions line={active} question={question} solved={solved} advance={advance} /></div>}
-        {quiz && <Summary song={song} onExit={onExit} />}
+        {quiz && <div className="pt-2"><QuizOptions song={song} item={item} line={active} question={question} solved={solved} advance={advance} /></div>}
+        {quiz && <Summary song={song} item={item} bare onExit={onExit} />}
       </div>
     );
   }
 
   return (
-    <section className={`flex flex-col rounded-2xl border border-line bg-surface px-6 pb-4 pt-4 md:px-10 ${quiz ? 'h-[520px]' : 'min-h-[420px]'}`}>
+    <section className={`flex flex-col rounded-2xl border border-line bg-surface px-6 pb-4 pt-4 md:px-10 ${quiz ? 'min-h-[520px]' : 'min-h-[420px]'}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="eyebrow">{quiz ? 'Quiz' : 'Full line'}</span>
-          {quiz && (
-            <div role="group" aria-label="Quiz style" className="flex overflow-hidden rounded-[10px] border border-line2">
-              {([['flow', 'Flow', 'The song keeps playing; pick fast'], ['retry', 'Line by line', 'The line repeats until you get it'], ['memory', 'Memory', 'No song: fill the words from memory, line by line']] as const).map(([v, label, hint]) => (
-                <button key={v} type="button" title={hint} aria-pressed={quizStyle === v} onClick={() => set({ quizStyle: v })}
-                  className={`h-7 cursor-pointer px-2.5 text-xs ${quizStyle === v ? 'bg-accent font-bold text-bg' : 'bg-surface2 text-muted'}`}>{label}</button>
-              ))}
-            </div>
-          )}
+          <span className="eyebrow">{quiz ? 'Quiz' : 'Line by line'}</span>
           {showQ && (
             <span className="flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 pl-1 text-xs font-semibold"
               style={{ borderColor: `var(--slot-${q === 'w' ? 1 : 2})`, color: `var(--slot-${q === 'w' ? 1 : 2})` }}>
@@ -118,15 +126,15 @@ export function FullLine({ song, bare, onExit }: { song: AnalyzedSong; bare?: bo
           )}
         </div>
         <div className="flex items-center gap-4">
-        {quiz && <Score />}
+        {quiz && <ScoreBar song={song} item={item} mode="quiz" />}
         <span className="font-mono text-xs text-faint">
           Line {active + 1} / {song.lines.length}
-          {repeat > 0 && <span className="text-accent"> · pass {pass + 1} of {repeat + 1}</span>}
+          {!quiz && repeat > 0 && <span className="text-accent"> · pass {pass + 1} of {repeat + 1}</span>}
           {line.time != null && ` · ${fmt(line.time)}`}
         </span>
         </div>
       </div>
-      {!quiz && (de ? translation : <p className="m-0 mt-2.5 text-xl text-muted md:text-2xl">{line.text}</p>)}
+      {!quiz && translation}
 
       <p className={`mt-3 min-h-6 text-[15px] font-semibold text-faint ${quiz ? 'hidden' : ''}`}>
         {prev && <><span className="mr-2.5 font-mono text-[10px] tracking-widest">PREV</span>{prev.text}</>}
@@ -137,63 +145,33 @@ export function FullLine({ song, bare, onExit }: { song: AnalyzedSong; bare?: bo
             <ChunkStrip key={active} tokens={line.tokens} size="lg" blank={question && !solved ? line.tokens[question.index] : undefined} center={quiz} hint={hinted} />
           </div>
         </div>
-        {quiz && <div className="mb-3"><QuizOptions line={active} question={question} solved={solved} advance={advance} /></div>}
+        {quiz && <div className="mb-3"><QuizOptions song={song} item={item} line={active} question={question} solved={solved} advance={advance} /></div>}
       </div>
       <p className={`mb-3 min-h-6 text-[15px] font-semibold text-faint ${quiz ? 'hidden' : ''}`}>
         {next && <><span className="mr-2.5 font-mono text-[10px] tracking-widest">NEXT</span>{next.text}</>}
       </p>
 
-      <div className="mb-3 flex items-center gap-[3px]" aria-label={`Song progress, line ${active + 1} of ${song.lines.length}`}>
-        {song.lines.map((l, i) => (
-          <button key={i} type="button" aria-label={`Go to line ${i + 1}`} onClick={() => goTo(i, l.time)}
-            className={`flex-1 cursor-pointer rounded-sm ${i === active ? 'h-2 bg-accent' : i < active ? 'h-1 bg-line2' : 'h-1 bg-line'}`} />
-        ))}
-      </div>
-      {quiz && <Summary song={song} />}
+      <ProgressBar song={song} active={active} isDone={(i) => i < active} onOpen={(i) => goTo(i, song.lines[i].time)} className="mb-3" />
+      {quiz && <Summary song={song} item={item} />}
       <Legend pos={[...new Set(line.tokens.map((t) => t.pos))]} />
     </section>
   );
 }
 
-// The running score. Every right answer pops it and shows what it earned; a
-// streak of 3+ lights up the flame.
-export function Score() {
-  const score = useScore();
-  const { score: total, streak, pop } = score;
-  return (
-    <div className="relative flex items-center gap-2" aria-live="polite">
-      {streak >= 3 && (
-        <span className="flex items-center gap-0.5 text-xs font-bold text-accent" title={`${streak} in a row`}>
-          <Flame size={14} fill="currentColor" />{streak}
-        </span>
-      )}
-      <span key={pop?.id ?? 0} className={`flex items-center gap-1.5 rounded-full border border-accent px-3 py-1 font-mono text-base font-extrabold text-accent ${pop ? 'score-pop' : ''}`}>
-        <Zap size={14} fill="currentColor" />{total}
-      </span>
-      {pop && (
-        <span key={`+${pop.id}`} className="score-float pointer-events-none absolute -top-1 right-2 font-mono text-sm font-extrabold text-good">+{pop.points}</span>
-      )}
-    </div>
-  );
-}
-
-const useScore = () => usePlayback(useShallow((s) => ({ score: s.score, streak: s.streak, pop: s.pop })));
-
-// Shown when the video ends in quiz mode: how the game went, and what next.
-function Summary({ song, onExit }: { song: AnalyzedSong; onExit?: () => void }) {
-  const { finished, score, best, missed, solved } = usePlayback();
-  const set = useSettings((s) => s.set);
+// Shown after the quiz's last line: how the game went, and what next.
+function Summary({ song, item, bare, onExit }: { song: AnalyzedSong; item: LibraryItem; bare?: boolean; onExit?: () => void }) {
+  const { finished, score, best } = usePlayback();
+  const result = useQuizScore(song, item);
   if (!finished) return null;
-  const total = buildQuiz(song).filter(Boolean).length;
-  const clean = Object.keys(solved).filter((i) => !missed[Number(i)]).length;
+  const total = result.answers.length;
+  const clean = firstTries(result);
   const pct = total ? Math.round((clean / total) * 100) : 0;
   const again = () => {
     const pb = usePlayback.getState();
-    const memory = useSettings.getState().quizStyle === 'memory'; // no song to restart
-    pb.set({ ...QUIZ_RESET, restart: !memory });
-    pb.goTo(0, memory ? null : song.lines.find((l) => l.time != null)?.time ?? null);
+    pb.set(QUIZ_RESET);
+    pb.goTo(0, null);
   };
-  const study = () => { usePlayback.getState().set({ finished: false }); set({ mode: 'line' }); };
+  const study = () => { usePlayback.getState().set({ finished: false }); openSong({ mode: 'line' }); };
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Quiz summary">
       <div className="w-full max-w-sm rounded-2xl border border-line2 bg-surface p-6 text-center">
@@ -207,6 +185,7 @@ function Summary({ song, onExit }: { song: AnalyzedSong; onExit?: () => void }) 
         </div>
         <div className="mt-6 grid gap-2">
           <button type="button" autoFocus onClick={again} className="h-11 cursor-pointer rounded-xl bg-accent text-sm font-bold text-bg">Play again</button>
+          <ShareScore song={song} item={item} mode="quiz" bare={bare} text />
           <button type="button" onClick={study} className="h-10 cursor-pointer rounded-xl border border-line2 bg-surface2 text-sm text-ink">Study the lines</button>
           {onExit && <button type="button" onClick={() => { usePlayback.getState().set({ finished: false }); onExit(); }} className="h-10 cursor-pointer rounded-xl border border-line2 bg-surface2 text-sm text-ink">Back to library</button>}
           <button type="button" onClick={() => usePlayback.getState().set({ finished: false })} className="h-9 cursor-pointer bg-transparent text-xs text-muted">Close</button>
@@ -226,17 +205,14 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function Legend({ pos }: { pos: Pos[] }) {
-  const { gstyle, hideGrammar } = useSettings();
-  if (hideGrammar || gstyle === 'plain') return null;
+  const { gstyle } = useSettings();
+  if (gstyle !== 'grammar') return null;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-line pt-3 text-[13px] text-muted">
       <span className="font-mono text-[10px] font-bold tracking-[0.14em] text-faint">GRAMMAR</span>
       {pos.map((p) => (
         <span key={p} className="flex items-center gap-2" style={{ '--c': `var(--pos-${p})` } as CSSProperties}>
-          {gstyle === 'chips'
-            ? <span className="rounded-full bg-(--c) px-2 font-mono text-[10px] font-bold text-on">{POS_INFO[p].abbr}</span>
-            : <span className={`font-extrabold ${gstyle === 'color' ? 'text-(--c)' : ''}`}
-              style={gstyle === 'underline' && UNDERLINE[p] ? { textDecorationLine: 'underline', textDecorationStyle: UNDERLINE[p] as CSSProperties['textDecorationStyle'], textDecorationColor: 'var(--c)', textDecorationThickness: 2, textUnderlineOffset: 4 } : undefined}>Aa</span>}
+          <span className="rounded-full bg-(--c) px-2 font-mono text-[10px] font-bold text-on">{POS_INFO[p].abbr}</span>
           {POS_INFO[p].name}
         </span>
       ))}

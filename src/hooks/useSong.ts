@@ -16,7 +16,7 @@ async function loadPublicDomain(item: LibraryItem): Promise<AnalyzedSong> {
 export function useSong(item: LibraryItem | undefined) {
   const isStatic = item?.source === 'static';
   const text = useQuery({
-    queryKey: ['text', item?.slug],
+    queryKey: ['text', item?.slug, item?.lyricsUrl],
     queryFn: () => loadText(item!),
     enabled: !!item && !isStatic && item.source !== 'link' && !!item.lyricsUrl,
     staleTime: Infinity,
@@ -24,7 +24,7 @@ export function useSong(item: LibraryItem | undefined) {
     retryDelay: (n) => Math.min(1000 * 2 ** n, 15000),
   });
   const analysis = useQuery({
-    queryKey: ['analysis', item?.slug, text.data?.fetchedAt],
+    queryKey: ['analysis', item?.slug, item?.lyricsUrl, text.data?.fetchedAt],
     queryFn: () => (isStatic ? loadPublicDomain(item!) : analyze(item!, text.data!)),
     enabled: !!item && (isStatic || !!text.data),
     staleTime: Infinity,
