@@ -1,5 +1,7 @@
+import { knownGenre } from '../data/categories.ts';
 import type { LibraryItem, Source } from '../types.ts';
 import { lrclibId, wikisourceTitle } from '../sources/parse.ts';
+import { slugify } from './slug.ts';
 import type { SyncPoint } from './sync.ts';
 
 // A shared song is a link: /shared#<base64url of JSON>. It holds the index entry (names,
@@ -45,7 +47,7 @@ export function parseShared(hash: string): Shared | null {
       lyricsUrl: text(raw.lyricsUrl, 1000) || null,
       source: raw.source as Source,
       rights: raw.rights === 'pd' ? 'pd' : 'copyrighted',
-      genre: text(raw.genre, 60) || undefined,
+      genre: knownGenre(text(raw.genre, 60)),
       level: text(raw.level, 60),
       why_it_works: text(raw.why, 1000),
       sync: parseSync(raw.sync),
@@ -90,13 +92,6 @@ export function cleanName(input: string): string {
 }
 
 export const xProfile = (name: string): string | null => (/^@\w{1,15}$/.test(name) ? `https://x.com/${name.slice(1)}` : null);
-
-export function slugify(text: string): string {
-  return text.toLowerCase()
-    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
 
 // Entries nobody renamed are called new-song-1 on every device; name those after the title.
 const entrySlug = (slug: string, title: string, kind: string) =>

@@ -44,6 +44,11 @@ describe('quiz mode', () => {
     expect(active()).toBe(1);
   });
 
+  it('shows how hard the line is', () => {
+    render(<FullLine song={{ ...song, lines: song.lines.map((l) => ({ ...l, level: 'B2' })) }} item={item} />);
+    expect(screen.getByRole('img', { name: 'Level B2' })).toBeTruthy();
+  });
+
   it('skips a line without a question when stepping back too', async () => {
     usePlayback.setState({ active: 3 });
     render(<FullLine song={song} item={item} />);

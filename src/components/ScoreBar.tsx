@@ -1,4 +1,5 @@
 import { Flame, Zap } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { writeScore } from '../lib/write.ts';
 import { usePlayback } from '../store/playback.ts';
 import type { AnalyzedSong, LibraryItem } from '../types.ts';
@@ -8,7 +9,8 @@ import { ShareScore } from './ScoreCard.tsx';
 // write mode (lines written without help). Whatever adds to it pops the badge
 // and floats up; a streak of 3+ lights up the flame.
 export function ScoreBar({ song, item, mode, bare }: { song: AnalyzedSong; item: LibraryItem; mode: 'quiz' | 'write'; bare?: boolean }) {
-  const { score, streak, pop, written, active } = usePlayback();
+  const { score, streak, pop, written, active } = usePlayback(useShallow((s) => (
+    { score: s.score, streak: s.streak, pop: s.pop, written: s.written, active: s.active })));
   const now = mode === 'quiz' ? { total: score, streak } : writeScore(song.lines, written, active);
   const label = mode === 'quiz' ? `${score} points` : `${now.total} ${now.total === 1 ? 'line' : 'lines'} written without help`;
   return (

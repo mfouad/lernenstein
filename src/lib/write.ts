@@ -1,3 +1,4 @@
+import { fullForms } from './colloquial.ts';
 import type { AnalyzedLine, RawLine } from '../types.ts';
 import type { Written } from '../store/playback.ts';
 
@@ -8,11 +9,12 @@ export interface Span { text: string; start: number; end: number }
 // wrong: another word belongs here; extra: no word belongs here; missing: a
 // word was left out (the span is the gap where it goes); umlaut: the right
 // word without its ä, ö, ü or ß, which counts as right
-export interface Issue { kind: 'wrong' | 'extra' | 'missing' | 'umlaut'; start: number; end: number; expected: number; open?: boolean } // open: still being typed
+export interface Issue { kind: 'wrong' | 'extra' | 'missing' | 'umlaut'; start: number; end: number; expected: number; right: string; open?: boolean } // expected: index of the line's word; right: that word as it goes here, which may be its full form; open: still being typed
 
 export interface Check {
   issues: Issue[];
   next: number; // index of the line's next word to write
+  nextText: string | undefined; // that word, or what is left of its full form ("es" after "geht")
   done: boolean;
   open: Span | null; // the word still being typed
 }
@@ -134,7 +136,8 @@ export function misspelling(typed: string, expected: string, open = false): Lett
 export const passes = (i: Issue) => i.kind === 'umlaut';
 
 // The cheapest way to read the typed words as the start of the line.
-function align(typed: Span[], line: string[]): { issues: Issue[]; next: number } {
+type Found = Omit<Issue, 'right'>;
+function align(typed: Span[], line: string[]): { issues: Found[]; next: number } {
   const words = typed.map((w) => plain(w.text));
   const cost = [line.map((_, j) => j * MISSING).concat(line.length * MISSING)];
   words.forEach((w, i) => {
@@ -144,7 +147,7 @@ function align(typed: Span[], line: string[]): { issues: Issue[]; next: number }
   });
   const last = cost[words.length];
   const next = last.indexOf(Math.min(...last));
-  const issues: Issue[] = [];
+  const issues: Found[] = [];
   let i = words.length;
   let j = next;
   while (i > 0 || j > 0) {
@@ -167,31 +170,57 @@ function align(typed: Span[], line: string[]): { issues: Issue[]; next: number }
 // The word being typed is wrong from the first letter that can't be right; until
 // then it's left alone. `final` (Enter) takes it as finished.
 export function checkLine(line: string, text: string, final = false): Check {
-  const target = wordSpans(line).map((w) => plain(w.text));
+  const words = wordSpans(line);
   const typed = wordSpans(text);
+  const checkWith = (forms: Map<number, string>) => checkWords(words.flatMap((w, index) => (forms.get(index)?.split(' ') ?? [w.text]).map((t) => ({ text: t, index }))), typed, text, final);
+  // Only forms that were begun are worth a look.
+  const begun = (form: string) => typed.some((t, i) => { const r = read(plain(t.text), form.split(' ')[0]); return r && (r.whole || i === typed.length - 1); });
+  // Each shortened word is read as the full form that fits better than what the
+  // line has, if there is one: "wäre" for "wär'", "geht es" for "geht's".
+  const forms = new Map<number, string>();
+  let best = checkWith(forms);
+  words.forEach((w, index) => {
+    if (!faults(best)) return;
+    for (const form of fullForms(w.text).filter(begun)) {
+      const found = checkWith(new Map(forms).set(index, form));
+      if (faults(found) < faults(best)) { best = found; forms.set(index, form); }
+    }
+  });
+  return best;
+}
+
+const faults = ({ issues }: Check) => issues.filter((i) => !passes(i)).length;
+
+function checkWords(right: { text: string; index: number }[], typed: Span[], text: string, final: boolean): Check {
+  const target = right.map((w) => plain(w.text));
+  const count = (right.at(-1)?.index ?? -1) + 1;
+  const result = ({ issues, next }: { issues: Found[]; next: number }, rest: Pick<Check, 'done' | 'open'>): Check => ({
+    issues: issues.map((i) => ({ ...i, expected: right[i.expected]?.index ?? count, right: right[i.expected]?.text ?? '' })),
+    next: right[next]?.index ?? count, nextText: right[next]?.text, ...rest,
+  });
   const last = typed.at(-1);
   if (last && !final && last.end === text.length) {
     const before = align(typed.slice(0, -1), target);
     const { next } = before;
     // The word so far, read as the line's next one or one after it.
     const as = (j: number) => { const r = j < target.length ? read(plain(last.text), target[j]) : null; return r && (r.whole ? 'whole' : 'start'); };
-    if (as(next) === 'start') return { ...before, done: false, open: last };
+    if (as(next) === 'start') return result(before, { done: false, open: last });
     // The start of the word after: one was left out.
     if (as(next) !== 'whole' && as(next + 1) === 'start') {
       const skipped = align([...typed.slice(0, -1), { ...last, text: target[next + 1] }], target);
-      return { issues: skipped.issues, next: skipped.next - 1, done: false, open: last };
+      return result({ issues: skipped.issues, next: skipped.next - 1 }, { done: false, open: last });
     }
     if (![next, next + 1, next + 2].some((j) => as(j) === 'whole')) {
-      const issue: Issue = { kind: next < target.length ? 'wrong' : 'extra', start: last.start, end: last.end, expected: next, open: true };
-      return { issues: [...before.issues, issue], next, done: false, open: last };
+      const issue: Found = { kind: next < target.length ? 'wrong' : 'extra', start: last.start, end: last.end, expected: next, open: true };
+      return result({ issues: [...before.issues, issue], next }, { done: false, open: last });
     }
   }
   const all = align(typed, target);
-  return { ...all, done: all.next === target.length && all.issues.every(passes), open: null };
+  return result(all, { done: all.next === target.length && all.issues.every((i) => i.kind === 'umlaut'), open: null });
 }
 
-export function fixIssue(line: string, text: string, issue: Issue): string {
-  const word = wordSpans(line)[issue.expected]?.text ?? '';
+export function fixIssue(text: string, issue: Issue): string {
+  const word = issue.right;
   if (issue.kind === 'extra') return text.slice(0, issue.start) + text.slice(issue.end).trimStart();
   if (issue.kind === 'missing') return `${text.slice(0, issue.end)}${word} ${text.slice(issue.end)}`;
   return text.slice(0, issue.start) + word + text.slice(issue.end);
@@ -200,12 +229,63 @@ export function fixIssue(line: string, text: string, issue: Issue): string {
 // The text with the line's next word added (in place of a half-typed one), or
 // with its first mistake fixed when no word is left to add.
 export function addNextWord(line: string, text: string): string {
-  const { issues, next, open } = checkLine(line, text);
-  const word = wordSpans(line)[next]?.text;
+  const { issues, nextText: word, open } = checkLine(line, text);
   const first = issues.find((i) => !passes(i));
-  if (!word) return first ? fixIssue(line, text, first) : text;
+  if (!word) return first ? fixIssue(text, first) : text;
   const base = (open ? text.slice(0, open.start) : text).trimEnd();
   return `${base}${base && ' '}${word} `;
+}
+
+// The text with the apostrophe the line has at this point, so that nobody has to
+// type one: "war" becomes "war'" on the way to "war'n". The full form still works after it.
+export function addApostrophe(line: string, text: string): string {
+  const { issues, next, nextText, open } = checkLine(line, text);
+  const last = wordSpans(text).at(-1);
+  if (!last || last.end !== text.length || issues.some((i) => i.end === last.end && !passes(i))) return text;
+  const word = (open ? nextText : wordSpans(line)[next - 1]?.text) ?? '';
+  for (const { index, 0: mark } of word.matchAll(/['’ʼ]+/g)) {
+    if (read(plain(last.text), plain(word.slice(0, index)))?.whole && !/['’ʼ]$/.test(last.text)) return text + mark;
+  }
+  return text;
+}
+
+// A line is done as soon as its last word is right, so someone writing "wäre" for
+// "wär'" still has an "e" to type: the letters that may follow.
+export function leftovers(line: string, text: string): string[] {
+  const typed = plain(wordSpans(text).at(-1)?.text ?? '');
+  return fullForms(wordSpans(line).at(-1)?.text ?? '').filter((f) => !f.includes(' '))
+    .flatMap((f) => { const r = read(typed, f); return r?.whole ? [] : [f.slice(typed.length)].filter((rest) => rest && read(typed + rest, f)?.whole); });
+}
+
+// The text with the next right letter added, after dropping what is wrong at the
+// end of a half-typed word, and the word it belongs to. Null when no word is left.
+export function addNextLetter(line: string, text: string): { text: string; index: number } | null {
+  const { next, nextText: word, open } = checkLine(line, text);
+  if (!word) return null;
+  const letters = word.match(/['’ʼ]*\P{M}\p{M}*['’ʼ]*$|['’ʼ]*\P{M}\p{M}*/gu) ?? [word];
+  // The longest right start of the typed word, and how many letters of the right one it covers.
+  let kept = '';
+  let count = 0;
+  for (let n = open?.text.length ?? 0; n > 0 && !count; n--) {
+    const start = open!.text.slice(0, n);
+    count = letters.findIndex((_, i) => read(plain(start), plain(letters.slice(0, i + 1).join('')))?.whole) + 1;
+    if (count) kept = start;
+  }
+  const base = open ? text.slice(0, open.start) : text.trimEnd() && `${text.trimEnd()} `;
+  return { text: base + kept + (letters[count] ?? ''), index: next };
+}
+
+// Where a "?" was typed to ask for help, or -1. One that the line itself has
+// after the word just written is only punctuation.
+export function askedAt(line: string, text: string): number {
+  const words = wordSpans(line);
+  for (const { index } of text.matchAll(/\?/g)) {
+    const before = text.slice(0, index);
+    const { next, open } = checkLine(line, before);
+    const own = !open && next > 0 && /[^\s?]$/.test(before) && line.slice(words[next - 1].end, words[next]?.start).includes('?');
+    if (!own) return index;
+  }
+  return -1;
 }
 
 // The gloss of the line's nth word. Tokens usually match the words one to one.

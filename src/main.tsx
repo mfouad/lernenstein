@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Redirect, useLocation } from 'wouter';
+import { Redirect } from 'wouter';
+import { usePathname } from 'wouter/use-browser-location';
 import { useIsMobile } from './hooks/useIsMobile.ts';
 import { legacyPath, parsePath } from './lib/route.ts';
 import { MobileHome } from './mobile/MobileLayout.tsx';
@@ -19,7 +20,7 @@ const moved = legacyPath(location.hash, useSettings.getState());
 if (moved) history.replaceState(null, '', moved);
 
 function Root() {
-  const [path] = useLocation();
+  const path = usePathname();
   const route = parsePath(path);
   const mobile = useIsMobile(); // phones have the library in the app's own tab bar
   if (route.page === 'song') return <SongPage route={route} />;

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { cleanName, parseShared, sharePath, slugify, xProfile } from '../src/lib/share.ts';
-import { blankItem, findShared, isLocalOnly, loadDraft, mergeShipped, saveDraft, saveShared, shipped, toJson } from '../src/studio/draft.ts';
+import { cleanName, parseShared, sharePath, xProfile } from '../src/lib/share.ts';
+import { slugify } from '../src/lib/slug.ts';
+import { blankItem, findShared, isLocalOnly, loadDraft, mergeShipped, saveDraft, saveShared, shipped, slugFor, toJson } from '../src/studio/draft.ts';
 import type { LibraryItem } from '../src/types.ts';
 
 const demo: LibraryItem = {
@@ -55,6 +56,18 @@ describe('the library in this browser', () => {
     expect(loadDraft().filter(isLocalOnly)).toEqual([entry]);
     expect(findShared(demo, loadDraft())).toEqual(entry);
     expect(toJson(loadDraft())).not.toContain('sharedBy');
+  });
+  it('names a new entry after the title a search found', () => {
+    const blank = blankItem('song', new Set());
+    expect(slugFor(blank, 'Grüße aus dem Park', [blank])).toBe('gruesse-aus-dem-park');
+    expect(slugFor(blank, 'Grüße aus dem Park', [blank, { ...demo, slug: 'gruesse-aus-dem-park' }])).toBe('gruesse-aus-dem-park-2');
+    expect(slugFor(blank, shipped()[0].title, [blank])).not.toBe(shipped()[0].slug);
+    expect(slugFor(blank, '🎵', [blank])).toBe(blank.slug);
+    const found = { ...blank, title: 'Falsches Video', slug: 'falsches-video' };
+    expect(slugFor(found, 'Richtiges Video', [found])).toBe('richtiges-video'); // the wrong link first
+    const chosen = { ...found, slug: 'mein-name' };
+    expect(slugFor(chosen, 'Richtiges Video', [chosen])).toBe('mein-name');
+    expect(slugFor(shipped()[0], 'Neuer Titel', shipped())).toBe(shipped()[0].slug);
   });
   it('never names a new entry like a built-in one', () => {
     for (const kind of ['song', 'poem'] as const) expect(isLocalOnly(blankItem(kind, new Set()))).toBe(true);

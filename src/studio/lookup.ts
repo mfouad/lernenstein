@@ -36,4 +36,8 @@ export async function searchLrclib(query: string, signal?: AbortSignal): Promise
     .sort((a, b) => Number(b.synced) - Number(a.synced));
 }
 
+// The best hit: synced lyrics first, then a title that matches the one we expect.
+const rank = (r: LrcResult, title: string) => Number(r.synced) * 2 + Number(!!title && r.title.toLowerCase().includes(title.toLowerCase()));
+export const bestFirst = (results: LrcResult[], title: string) => [...results].sort((a, b) => rank(b, title) - rank(a, title));
+
 export const lrclibUrl = (id: number) => `https://lrclib.net/api/get/${id}`;

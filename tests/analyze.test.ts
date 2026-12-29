@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { shortGloss } from '../src/lib/gloss.ts';
 import { analyzeLocal } from '../src/analysis/local/analyze.ts';
 import type { Lexicon } from '../src/analysis/local/lexicon.ts';
 
@@ -97,5 +98,21 @@ describe('coordinated clauses', () => {
   it('aber as a particle does not split the clause', () => {
     const [l] = run('Du kannst aber heute das Buch lesen.');
     expect(new Set(l.tokens.map((t) => t.clause)).size).toBe(1);
+  });
+});
+
+describe('prepositions merged with an article', () => {
+  it.each([
+    ['zum', 'to the', 'dat'], ['ZUM', 'to the', 'dat'], ['zur', 'to the', 'dat'], ['am', 'at the', 'dat'], ['im', 'in the', 'dat'], ['unterm', 'under the', 'dat'],
+    ['ins', 'into the', 'acc'], ['fürs', 'for the', 'acc'], ['ums', 'around the', 'acc'], ['unters', 'under the', 'acc'], ["auf's", 'on the', 'acc'], ['für’s', 'for the', 'acc'],
+  ])('%s is "%s"', (word, gloss, kase) => {
+    const token = run(`Er geht ${word} Haus`)[0].tokens[2];
+    expect(shortGloss(token.gloss, token.pos)).toBe(gloss);
+    expect(token.pos).toBe('PREP');
+    expect(token.forms).toContain(kase);
+  });
+
+  it("still reads 's as \"it\" after other words", () => {
+    expect(run("Wie geht's dir")[0].tokens[1].gloss).toMatch(/ \+ it$/);
   });
 });

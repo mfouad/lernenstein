@@ -1,5 +1,6 @@
 import type { LibraryItem } from '../types.ts';
 import { db, type CachedText } from './db.ts';
+import { isOwn, readOwn } from './ownLyrics.ts';
 import { lrclibId, parseLrclib, parseWikisource, wikisourceTitle, type LrclibRecord } from './parse.ts';
 
 export class SourceError extends Error {}
@@ -32,6 +33,11 @@ export async function fetchFromSource(item: LibraryItem): Promise<CachedText> {
 // Cache-first: a text opened once keeps working even if the source goes away.
 // A fresh copy replaces the cached one in the background when the source answers.
 export async function loadText(item: LibraryItem): Promise<CachedText> {
+  if (isOwn(item)) { // typed in on this device: there is nowhere to fetch it from
+    const own = await readOwn(item.lyricsUrl ?? '');
+    if (!own?.lines.length) throw new SourceError('The lyrics of this song are only in the browser they were typed in');
+    return own;
+  }
   const cached = await db.texts.get(item.slug);
   if (cached && cached.url === item.lyricsUrl) { // a slug can be reused for another song
     fetchFromSource(item).then((fresh) => db.texts.put(fresh)).catch(() => {});

@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { CopyLink } from '../components/CopyLink.tsx';
 import { FavouriteButton, favouritesOf } from '../components/Favourite.tsx';
+import { GenreIcon } from '../components/GenreIcon.tsx';
+import { GenreLevel } from '../components/GenreLevel.tsx';
 import { FullLine } from '../components/FullLine.tsx';
 import { MineFilter, MineNote } from '../components/Mine.tsx';
 import { LyricsTable } from '../components/LyricsTable.tsx';
@@ -12,7 +14,10 @@ import { MyWordsCard } from '../components/Sidebar.tsx';
 import { ScoreBar } from '../components/ScoreBar.tsx';
 import { WriteMode } from '../components/WriteMode.tsx';
 import { useSong } from '../hooks/useSong.ts';
+import { noLyrics, ReportLink, RightsNote } from '../components/Rights.tsx';
 import { openSong, songPath, studioHref } from '../lib/route.ts';
+import { groupLibrary, groupTitle } from '../lib/groupLibrary.ts';
+import { preloadYouTube } from '../lib/youtube.ts';
 import { persistStorage } from '../sources/db.ts';
 import { ShareButton } from '../studio/ShareButton.tsx';
 import { currentLibrary, isLocalOnly } from '../studio/draft.ts';
@@ -36,7 +41,6 @@ export function MobileHome() {
   const { slug, theme } = useSettings();
   const library = useMemo(currentLibrary, []);
   const item = library.find((i) => i.slug === slug && i.source !== 'link') ?? library[0]; // the last song, for the Words tab
-  const song = useSong(item).analysis.data;
   useEffect(() => { document.documentElement.classList.toggle('dark', theme === 'dark'); }, [theme]);
   useEffect(() => { persistStorage(); }, []);
   const [tab, setTab] = useState<Tab>('library');
@@ -44,6 +48,7 @@ export function MobileHome() {
 
   const open = (i: LibraryItem) => {
     if (i.source === 'link') { if (i.lyricsUrl) window.open(i.lyricsUrl, '_blank', 'noopener'); return; }
+    if (i.youtubeId) preloadYouTube(); // the video comes next, after the mode is picked
     setPicking(i);
   };
 
@@ -54,8 +59,8 @@ export function MobileHome() {
           className="cursor-pointer bg-transparent p-0 text-2xl font-extrabold leading-none tracking-tight text-ink">Lernen<span className="text-en">stein</span></button>
       </header>
       <main className="px-4 pb-28 pt-3">
-        {tab === 'library' && <MobileLibrary library={library} current={item.slug} onOpen={open} />}
-        {tab === 'words' && <MyWordsCard song={song} />}
+        {tab === 'library' && <><MobileLibrary library={library} current={item.slug} onOpen={open} /><div className="mt-6"><RightsNote /></div></>}
+        {tab === 'words' && <WordsTab item={item} />}
         {tab === 'settings' && <SettingsTab />}
       </main>
       <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
@@ -71,13 +76,18 @@ export function MobileHome() {
   );
 }
 
+// The song is only loaded and analysed when this tab is open.
+function WordsTab({ item }: { item: LibraryItem }) {
+  return <MyWordsCard song={useSong(item).analysis.data} />;
+}
+
 // Play mode: score row, video (20% of the screen, never under 200px tall), the
-// line, and in the quiz the options. The only control is the translation switch
-// at the top; the video has YouTube's own.
+// line, and in the quiz the options. The only controls are the switches for the
+// English at the top; the video has YouTube's own.
 export function PlayMode({ item, song, loading, failed }: { item: LibraryItem; song: AnalyzedSong | undefined; loading: boolean; failed: boolean }) {
   const [, navigate] = useLocation();
   const onBack = () => navigate('/');
-  const { mode, hideTranslation, set } = useSettings();
+  const { mode, hideTranslation, showLines, set } = useSettings();
   const active = usePlayback((s) => s.active);
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg text-ink">
@@ -85,10 +95,14 @@ export function PlayMode({ item, song, loading, failed }: { item: LibraryItem; s
         <button type="button" aria-label="Back" onClick={onBack} className="grid size-10 cursor-pointer place-items-center rounded-xl text-ink"><ChevronLeft size={26} /></button>
         {song && (mode === 'quiz' || mode === 'write') && <ScoreBar song={song} item={item} mode={mode} bare />}
         <div className="flex-1" />
-        {/* Write mode has its own "Line in English". */}
+        {/* Write mode has its own switches, next to the field. */}
         {mode !== 'write' && (
-          <button type="button" aria-label="Show translation" aria-pressed={!hideTranslation} onClick={() => set({ hideTranslation: !hideTranslation })}
+          <button type="button" aria-label="Word meanings" aria-pressed={!hideTranslation} onClick={() => set({ hideTranslation: !hideTranslation })}
             className={`grid size-10 cursor-pointer place-items-center rounded-xl ${hideTranslation ? 'text-faint' : 'text-accent'}`}><Languages size={20} /></button>
+        )}
+        {(mode === 'line' || mode === 'table') && (
+          <button type="button" aria-label="Line translation" aria-pressed={showLines} onClick={() => set({ showLines: !showLines })}
+            className={`grid size-10 cursor-pointer place-items-center rounded-xl ${showLines ? 'text-accent' : 'text-faint'}`}><TextQuote size={20} /></button>
         )}
         <FavouriteButton item={item} size={20} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-muted" />
         {/* The quiz's bar is full with the score; the song's link is in the ModeSheet too. */}
@@ -99,7 +113,7 @@ export function PlayMode({ item, song, loading, failed }: { item: LibraryItem; s
       </div>
       <PlayerCard item={item} song={song} bare />
       {loading && <Status>Loading lyrics…</Status>}
-      {failed && <Status>The lyrics source is unavailable and this song isn't cached on this device yet.</Status>}
+      {failed && <Status>{noLyrics(item)}</Status>}
       {song && (mode === 'table'
         ? <div className="min-h-0 flex-1 overflow-auto px-3 pb-3 pt-2"><LyricsTable song={song} /></div>
         : mode === 'write' ? <WriteMode key={song.slug} song={song} item={item} bare />
@@ -115,11 +129,33 @@ function MobileLibrary({ library, current, onOpen }: { library: LibraryItem[]; c
   const q = query.toLowerCase();
   const shown = library.filter((i) => (!q || `${i.title} ${i.by}`.toLowerCase().includes(q)) && (!onlyMine || isLocalOnly(i)));
   const top = favouritesOf(shown, useSettings((s) => s.favourites)); // they stay in their own group too
-  const sections = new Map<string, LibraryItem[]>();
-  for (const i of shown) {
-    const g = i.genre || (i.kind === 'poem' ? 'Poems' : 'No genre');
-    sections.set(g, [...(sections.get(g) ?? []), i]);
-  }
+  const { songs, poems } = groupLibrary(shown, 'genre');
+  const section = (name: string, list: LibraryItem[], within?: string, genre?: boolean) => {
+    const Heading = within ? 'h3' : 'h2';
+    return (
+      <section key={name} aria-label={within ? `${within}: ${name}` : name} className="grid grid-cols-[minmax(0,1fr)] gap-2">
+        <Heading className={`m-0 mt-1 flex items-center gap-2 font-bold ${within ? 'text-sm' : 'text-base'}`}>{genre && <GenreIcon genre={name} size={18} />}{groupTitle(name)} <span className="font-mono text-xs font-normal text-muted">{list.length}</span></Heading>
+        <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-2 p-0">
+          {list.map((i) => (
+            <li key={i.slug} className="relative">
+              <button type="button" onClick={() => onOpen(i)} disabled={i.source === 'link' && !i.lyricsUrl}
+                className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl border bg-surface p-2.5 pr-14 text-left disabled:opacity-50 ${i.slug === current ? 'border-accent' : 'border-line'}`}>
+                <Thumb item={i} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{i.title}</span>
+                  <span className="block truncate text-sm text-muted">{i.by || '—'}</span>
+                  <GenreLevel item={i} className="mt-1.5" />
+                  <MineNote item={i} plain />
+                </span>
+                {i.source === 'link' && <ExternalLink size={15} className="shrink-0 text-muted" />}
+              </button>
+              <FavouriteButton item={i} size={20} className="absolute right-1.5 top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-xl text-muted" />
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  };
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <PitchCarousel />
@@ -128,29 +164,15 @@ function MobileLibrary({ library, current, onOpen }: { library: LibraryItem[]; c
         <input aria-label="Search the library" placeholder="Search…" value={query} onChange={(e) => setQuery(e.target.value)} className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none" />
       </label>
       <MineFilter count={mine} on={onlyMine} onChange={setOnlyMine} className="h-11 justify-center rounded-xl px-3 text-sm" />
-      {sections.size === 0 && <p className="m-0 text-muted">Nothing matches.</p>}
-      {[...(top.length ? [['Favourites', top] as const] : []), ...sections].map(([name, list]) => (
-      <section key={name} aria-label={name} className="grid grid-cols-[minmax(0,1fr)] gap-2">
-      <h2 className="m-0 mt-1 text-base font-bold">{name} <span className="font-mono text-xs font-normal text-muted">{list.length}</span></h2>
-      <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-2 p-0">
-        {list.map((i) => (
-          <li key={i.slug} className="relative">
-            <button type="button" onClick={() => onOpen(i)} disabled={i.source === 'link' && !i.lyricsUrl}
-              className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl border bg-surface p-2.5 pr-14 text-left disabled:opacity-50 ${i.slug === current ? 'border-accent' : 'border-line'}`}>
-              <Thumb item={i} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{i.title}</span>
-                <span className="block truncate text-sm text-muted">{[i.by || '—', i.source !== 'link' && i.level].filter(Boolean).join(' · ')}</span>
-                <MineNote item={i} plain />
-              </span>
-              {i.source === 'link' && <ExternalLink size={15} className="shrink-0 text-muted" />}
-            </button>
-            <FavouriteButton item={i} size={20} className="absolute right-1.5 top-1/2 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-xl text-muted" />
-          </li>
-        ))}
-      </ul>
-      </section>
-      ))}
+      {songs.length + poems.length === 0 && <p className="m-0 text-muted">Nothing matches.</p>}
+      {top.length > 0 && section('Favourites', top)}
+      {songs.map(([name, list]) => section(name, list, undefined, true))}
+      {poems.length > 0 && (
+        <section aria-label="Poems" className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-line2 pt-4">
+          <h2 className="m-0 flex items-center gap-2 text-xl font-extrabold tracking-tight"><GenreIcon genre="Poems" size={20} />Poems</h2>
+          {poems.map(([name, list]) => section(name, list, 'Poems'))}
+        </section>
+      )}
     </div>
   );
 }
@@ -188,6 +210,7 @@ function ModeSheet({ item, onStart, onClose }: { item: LibraryItem; onStart: (mo
           <button type="button" onClick={() => onStart('line')} className={choice}><TextQuote size={20} className="text-accent" /><span className="font-semibold">Line by line</span></button>
           <button type="button" onClick={() => onStart('table')} className={choice}><Rows3 size={20} className="text-accent" /><span className="font-semibold">Full lyrics</span></button>
           {isLocalOnly(item) && <Link href={studioHref(item.slug)} className="py-1 text-center text-sm text-accent underline">Edit or delete in the Studio</Link>}
+          <ReportLink item={item} className="justify-self-center py-1 text-sm" />
         </div>
       </div>
     </div>

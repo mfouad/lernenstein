@@ -1,6 +1,7 @@
 import * as Popover from '@radix-ui/react-popover';
 import { Check, Copy, Download, Share2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { downloadJson } from '../lib/download.ts';
 import { isLocal } from '../lib/route.ts';
 import { MAX_NAME, cleanName, sharePath, usableSource } from '../lib/share.ts';
 import { useSettings } from '../store/settings.ts';
@@ -13,6 +14,7 @@ const field = 'h-9 w-full rounded-[10px] border border-line2 bg-surface2 px-2.5 
 function whyNot(item: LibraryItem, blocked: boolean): string | null {
   if (blocked) return 'Fix the errors in this entry first.';
   if (item.source === 'static' && isLocalOnly(item)) return 'A "static" text is a file in the app, so a link can\'t carry it. Use an LRCLIB or Wikisource link as the source.';
+  if (item.source === 'own') return 'Lyrics you typed in stay in this browser, so a link can\'t carry them. Use an LRCLIB or Wikisource link as the source.';
   if (!usableSource(item)) return 'Add a lyrics URL that matches the source first (an https link to LRCLIB, German Wikisource, or any page for "link").';
   return null;
 }
@@ -29,10 +31,8 @@ function ExportButton() {
   }, [done]);
   const download = () => {
     const items = loadDraft();
-    if (validate(items).some((p) => p.fatal)) { alert('The library has errors. Fix the entries marked "!" in the Studio first.'); return; }
-    const url = URL.createObjectURL(new Blob([toJson(items)], { type: 'application/json' }));
-    Object.assign(document.createElement('a'), { href: url, download: 'library.json' }).click();
-    URL.revokeObjectURL(url);
+    if (validate(items).some((p) => p.fatal)) { alert('The library has errors. Fix the entries with a red icon in the Studio first.'); return; }
+    downloadJson('library.json', toJson(items));
     setDone(true);
   };
   return (

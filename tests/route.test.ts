@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { legacyPath, lineParam, parsePath, songPath } from '../src/lib/route.ts';
+import { legacyPath, lineParam, parsePath, songPath, studioHref } from '../src/lib/route.ts';
 import type { Mode } from '../src/store/settings.ts';
 
 const at = (mode: Mode) => ({ slug: 'demo-song', mode });
@@ -26,6 +26,14 @@ describe('song paths', () => {
     expect(parsePath('/songs')).toEqual({ page: 'library' });
     expect(parsePath('/elsewhere')).toEqual({ page: 'library' });
   });
+});
+
+it('reads back a slug with any character', () => {
+  for (const slug of ['Demo lied#eins', 'a/b?c', '100%', '50%23', 'grün']) {
+    expect(parsePath(studioHref(slug))).toEqual({ page: 'studio', slug });
+    expect(parsePath(songPath({ slug, mode: 'quiz' }))).toEqual({ page: 'song', slug, mode: 'quiz' });
+  }
+  expect(parsePath('/studio/100%')).toEqual({ page: 'studio', slug: '100%' }); // typed by hand
 });
 
 it('old # links map to paths', () => {

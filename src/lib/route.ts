@@ -15,8 +15,13 @@ export type Route =
   | { page: 'shared' }
   | { page: 'song'; slug: string; mode: Mode };
 
+const decode = (part: string): string => {
+  try { return decodeURIComponent(part); } catch { return part; } // a stray % typed by hand
+};
+
+// `path` is location.pathname as it is, still encoded (wouter's useLocation decodes only part of it).
 export function parsePath(path: string): Route {
-  const [page, slug, mode] = path.split('/').filter(Boolean);
+  const [page, slug, mode] = path.split('/').filter(Boolean).map(decode);
   if (page === 'studio') return { page, slug };
   if (page === 'shared') return { page };
   if (page !== 'songs' || !slug) return { page: 'library' };

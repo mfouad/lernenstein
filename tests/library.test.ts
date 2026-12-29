@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import raw from '../data/library.json';
 import { loadLibrary, serializeLibrary, type RawLibrary } from '../src/data/library.ts';
-import { parseYoutubeId, validate } from '../src/studio/draft.ts';
+import { parseYoutubeId, typedSlug, validate } from '../src/studio/draft.ts';
 
 describe('library round trip', () => {
   it('serialises the shipped library back to the same JSON', () => {
@@ -27,9 +27,18 @@ describe('studio helpers', () => {
   });
 
   it('flags duplicate slugs as fatal', () => {
-    const [a] = loadLibrary(raw as RawLibrary);
+    const a = loadLibrary(raw as RawLibrary).find((i) => i.slug === 'du-hast')!;
     expect(validate([a, a]).some((p) => p.fatal)).toBe(true);
     expect(validate([a])).toEqual([]);
+  });
+
+  it('makes a working slug of what was typed, and refuses one that is taken or empty', () => {
+    const [a, b] = loadLibrary(raw as RawLibrary);
+    expect(typedSlug(a, ' Demo lied#Grün ', [a, b])).toEqual({ slug: 'demo-lied-gruen' });
+    expect(typedSlug(a, a.slug, [a, b])).toEqual({ slug: a.slug });
+    expect(typedSlug(a, b.slug, [a, b])).toHaveProperty('error');
+    expect(typedSlug(a, '#', [a, b])).toHaveProperty('error');
+    expect(validate([{ ...a, slug: 'Demo lied#eins' }]).some((p) => p.kind === 'slug' && p.fatal)).toBe(true);
   });
 });
 

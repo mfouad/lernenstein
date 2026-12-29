@@ -12,7 +12,7 @@ const item: LibraryItem = {
 
 beforeEach(() => {
   localStorage.clear();
-  useSettings.setState({ repeat: 0, mode: 'line', hideTranslation: false });
+  useSettings.setState({ repeat: 0, mode: 'line', hideTranslation: false, showLines: true });
 });
 
 describe('repeat button', () => {
@@ -36,12 +36,16 @@ describe('repeat button', () => {
 });
 
 describe('translation switch', () => {
-  it('sits in the header and hides the translations', () => {
+  it('sits in the header: one for the words, one for the lines', () => {
     render(<Header library={[item]} item={item} />);
-    const toggle = screen.getByRole('switch', { name: /show translation/i });
+    const toggle = screen.getByRole('switch', { name: 'Word meanings' });
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     fireEvent.click(toggle);
-    expect(useSettings.getState().hideTranslation).toBe(true);
+    expect(useSettings.getState()).toMatchObject({ hideTranslation: true, showLines: true });
+    const lines = screen.getByRole('switch', { name: 'Line translation' });
+    expect(lines.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(lines);
+    expect(useSettings.getState().showLines).toBe(false);
   });
 });
 
@@ -55,4 +59,12 @@ it('settings from before: only the grammar style is kept, unless grammar was hid
   expect(await load({ gstyle: 'underline' })).toBe('plain');
   expect(await load({ gstyle: 'grammar' })).toBe('grammar');
   expect(await load({ gstyle: 'grammar', hideGrammar: true })).toBe('plain');
+});
+
+it('settings from before: whoever hid the English does not suddenly see the lines', async () => {
+  for (const hideTranslation of [true, false]) {
+    localStorage.setItem('lernenstein-settings', JSON.stringify({ state: { hideTranslation }, version: 4 }));
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState().showLines).toBe(!hideTranslation);
+  }
 });

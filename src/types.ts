@@ -1,3 +1,4 @@
+import type { Cefr } from './ai/levels.ts';
 import type { SyncPoint } from './lib/sync.ts';
 
 // Parts of speech shown in the UI.
@@ -38,6 +39,8 @@ export interface AnalyzedLine extends RawLine {
   tokens: Token[];
   question: QuestionKind;
   translation?: string;
+  level?: Cefr; // how hard the line is, from the AI translation
+  levelReason?: string; // why, e.g. "Dativ + Perfekt"
 }
 
 export interface AnalyzedSong {
@@ -46,7 +49,7 @@ export interface AnalyzedSong {
   lines: AnalyzedLine[];
 }
 
-export type Source = 'lrclib' | 'wikisource' | 'static' | 'link';
+export type Source = 'lrclib' | 'wikisource' | 'static' | 'link' | 'own'; // own: typed in, see ownLyrics.ts
 
 export interface LibraryItem {
   slug: string;

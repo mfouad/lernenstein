@@ -1,14 +1,17 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { AnalyzedSong, RawLine } from '../types.ts';
+import type { GlossFile } from '../ai/glosses.ts';
+import type { AnalyzedSong, LibraryItem, RawLine } from '../types.ts';
 
 // Everything here lives on the user's device only.
 export interface CachedText {
   slug: string;
   url: string;
-  source: 'lrclib' | 'wikisource';
+  source: 'lrclib' | 'wikisource' | 'own';
   synced: boolean;
   lines: RawLine[];
   fetchedAt: string;
+  onDisk?: true; // own lyrics: in public/lyrics/ since the last change
+  from?: Pick<LibraryItem, 'source' | 'lyricsUrl'>; // own lyrics: the ones they were copied from
 }
 
 export interface CachedAnalysis {
@@ -34,6 +37,7 @@ export const db = new Dexie('lernenstein') as Dexie & {
   analyses: EntityTable<CachedAnalysis, 'slug'>;
   translations: EntityTable<CachedTranslation, 'key'>;
   dict: EntityTable<CachedDict, 'id'>;
+  glosses: EntityTable<GlossFile, 'slug'>; // offline copies of public/glosses/ (see glosses.ts)
 };
 
 db.version(1).stores({
@@ -42,6 +46,7 @@ db.version(1).stores({
   translations: 'key',
 });
 db.version(2).stores({ dict: 'id' });
+db.version(3).stores({ glosses: 'slug' });
 
 // Ask the browser not to evict the cache under storage pressure.
 export async function persistStorage() {

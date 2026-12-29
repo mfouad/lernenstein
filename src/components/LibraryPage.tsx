@@ -11,13 +11,12 @@ import { FavouriteButton, favouritesOf } from './Favourite.tsx';
 import { MineFilter, MineNote } from './Mine.tsx';
 import { useSettings } from '../store/settings.ts';
 import type { LibraryItem } from '../types.ts';
+import { RightsNote } from './Rights.tsx';
+import { GenreIcon } from './GenreIcon.tsx';
+import { GenreLevel } from './GenreLevel.tsx';
+import { groupLibrary, groupTitle, type Group } from '../lib/groupLibrary.ts';
 
-type Group = 'kind' | 'level' | 'genre';
-const GROUPS: [Group, string][] = [['kind', 'Type'], ['level', 'Level'], ['genre', 'Genre']];
-const LEVEL_ORDER = ['Absolute Beginner', 'Beginner', 'Intermediate', 'Advanced'];
-
-const label = (i: LibraryItem, g: Group) =>
-  g === 'kind' ? (i.kind === 'song' ? 'Songs' : 'Poems') : g === 'level' ? i.level || 'No level' : i.genre || (i.kind === 'poem' ? 'Poems' : 'No genre');
+const GROUPS: [Group, string][] = [['level', 'Level'], ['genre', 'Genre']];
 
 export default function LibraryPage() {
   const { theme, favourites, set } = useSettings();
@@ -30,18 +29,10 @@ export default function LibraryPage() {
 
   useEffect(() => { document.documentElement.classList.toggle('dark', theme === 'dark'); }, [theme]);
 
-  const sections = useMemo(() => {
+  const { top, songs, poems } = useMemo(() => {
     const q = query.toLowerCase();
-    const map = new Map<string, LibraryItem[]>();
     const shown = items.filter((i) => (!q || `${i.title} ${i.by}`.toLowerCase().includes(q)) && (!onlyMine || isLocalOnly(i)));
-    for (const i of shown) {
-      const k = label(i, group);
-      map.set(k, [...(map.get(k) ?? []), i]);
-    }
-    const rank = (k: string) => (group === 'level' ? (LEVEL_ORDER.indexOf(k) + 1 || 99) : 0);
-    const groups = [...map].sort((a, b) => rank(a[0]) - rank(b[0]));
-    const top = favouritesOf(shown, favourites); // they stay in their own group too
-    return top.length ? [['Favourites', top] as [string, LibraryItem[]], ...groups] : groups;
+    return { top: favouritesOf(shown, favourites), ...groupLibrary(shown, group) }; // favourites stay in their own group too
   }, [items, group, query, onlyMine, favourites]);
 
   return (
@@ -60,9 +51,9 @@ export default function LibraryPage() {
           <MineFilter count={mine} on={onlyMine} onChange={setOnlyMine} className="h-9 rounded-[10px] px-3 text-[13px]" />
           <input aria-label="Search the library" placeholder="Search…" value={query} onChange={(e) => setQuery(e.target.value)}
             className="h-9 w-48 rounded-[10px] border border-line2 bg-surface2 px-2.5 text-sm text-ink outline-none focus:border-accent" />
-          <ToggleGroup.Root type="single" value={group} onValueChange={(v) => v && setGroup(v as Group)} aria-label="Group by"
+          <ToggleGroup.Root type="single" value={group} onValueChange={(v) => v && setGroup(v as Group)} aria-label="Group songs by"
             className="flex items-center gap-0.5 rounded-[10px] border border-line bg-surface p-[3px]">
-            <span className="px-2 font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">Group</span>
+            <span className="px-2 font-mono text-[10px] font-semibold uppercase tracking-widest text-faint">Group songs</span>
             {GROUPS.map(([v, l]) => (
               <ToggleGroup.Item key={v} value={v} className="cursor-pointer rounded-[7px] px-3 py-1.5 text-[13px] font-medium text-muted data-[state=on]:bg-surface2 data-[state=on]:text-ink">{l}</ToggleGroup.Item>
             ))}
@@ -75,17 +66,32 @@ export default function LibraryPage() {
       </header>
       <main className="mx-auto max-w-[1440px] px-4 pb-12 pt-6 md:px-7">
         <PitchCarousel />
-        {sections.length === 0 && <p className="text-muted">Nothing matches.</p>}
-        {sections.map(([name, list]) => (
-          <section key={name} className="mb-8" aria-label={name}>
-            <h2 className="mb-3 mt-0 text-lg font-bold">{name} <span className="font-mono text-xs font-normal text-muted">{list.length}</span></h2>
-            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4 p-0">
-              {list.map((i) => <Card key={i.slug} item={i} />)}
-            </ul>
+        {songs.length + poems.length === 0 && <p className="text-muted">Nothing matches.</p>}
+        {top.length > 0 && <Section name="Favourites" list={top} />}
+        {songs.map(([name, list]) => <Section key={name} name={name} list={list} genre={group === 'genre'} />)}
+        {poems.length > 0 && (
+          <section aria-label="Poems" className="mt-10 border-t border-line2 pt-6">
+            <h2 className="mb-4 mt-0 flex items-center gap-2 text-2xl font-extrabold tracking-tight"><GenreIcon genre="Poems" size={24} />Poems <Count n={poems.reduce((n, [, list]) => n + list.length, 0)} /></h2>
+            {poems.map(([name, list]) => <Section key={name} name={name} list={list} within="Poems" />)}
           </section>
-        ))}
+        )}
+        <footer className="border-t border-line pt-4"><RightsNote /></footer>
       </main>
     </div>
+  );
+}
+
+const Count = ({ n }: { n: number }) => <span className="font-mono text-xs font-normal tracking-normal text-muted">{n}</span>;
+
+function Section({ name, list, within, genre }: { name: string; list: LibraryItem[]; within?: string; genre?: boolean }) {
+  const Heading = within ? 'h3' : 'h2';
+  return (
+    <section className="mb-8" aria-label={within ? `${within}: ${name}` : name}>
+      <Heading className={`mb-3 mt-0 flex items-center gap-2 font-bold ${within ? 'text-base' : 'text-lg'}`}>{genre && <GenreIcon genre={name} size={20} />}{groupTitle(name)} <Count n={list.length} /></Heading>
+      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4 p-0">
+        {list.map((i) => <Card key={i.slug} item={i} />)}
+      </ul>
+    </section>
   );
 }
 
@@ -114,7 +120,8 @@ function Card({ item }: { item: LibraryItem }) {
           </div>
           <FavouriteButton item={item} size={18} className="-mr-1.5 -mt-1 grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] text-muted hover:bg-surface2 hover:text-ink" />
         </div>
-        <div className="mt-auto flex gap-2">
+        <GenreLevel item={item} className="mt-auto" />
+        <div className="flex gap-2">
           {linkOnly
             ? <a href={item.lyricsUrl ?? undefined} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.title}`} className={`${main} ${item.lyricsUrl ? '' : 'opacity-40'}`}><ExternalLink size={14} />Open</a>
             : <Link href={songPath({ slug: item.slug, mode: last.mode })} aria-label={`Play ${item.title}`} className={main}><Play size={14} fill="currentColor" />Play</Link>}

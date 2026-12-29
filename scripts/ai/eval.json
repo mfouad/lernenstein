@@ -1,0 +1,33 @@
+{
+  "_note": "Invented sentences (see CLAUDE.md), each with a word whose meaning depends on the line. `ok` lists accepted meanings: the answer has to contain one of them as a whole word. `nth` picks a word that is in the line twice.",
+  "cases": [
+    { "line": "Der König wohnt in einem alten Schloss am See", "word": "Schloss", "ok": ["castle", "palace"] },
+    { "line": "Der Schlüssel passt nicht in das Schloss an der Tür", "word": "Schloss", "ok": ["lock"] },
+    { "line": "Wir sitzen auf einer Bank im Park", "word": "Bank", "ok": ["bench"] },
+    { "line": "Sie holt ihr Geld von der Bank", "word": "Bank", "ok": ["bank"] },
+    { "line": "Das Band in ihrem Haar ist rot", "word": "Band", "ok": ["ribbon", "band"] },
+    { "line": "Der zweite Band steht im Bücherregal", "word": "Band", "ok": ["volume"] },
+    { "line": "Der Fluss hat heute einen starken Strom", "word": "Strom", "ok": ["current", "flow"] },
+    { "line": "Ohne Strom bleibt die Lampe dunkel", "word": "Strom", "ok": ["electricity", "power"] },
+    { "line": "Im Frühling ziehen wir nach Hamburg", "word": "ziehen", "ok": ["move", "moving", "relocate"] },
+    { "line": "Zwei Pferde ziehen den schweren Wagen", "word": "ziehen", "ok": ["pull", "draw"] },
+    { "line": "Er bezahlt mit einem großen Schein", "word": "Schein", "ok": ["note", "banknote", "bill"] },
+    { "line": "Im Schein der Kerze lese ich dein Buch", "word": "Schein", "ok": ["light", "glow", "shine", "gleam"] },
+    { "line": "Der Läufer gibt kurz vor dem Ziel auf", "word": "gibt", "ok": ["gives up", "give up", "quits"] },
+    { "line": "Der Zug an der Zigarette tut ihm nicht gut", "word": "Zug", "ok": ["drag", "puff", "pull"] },
+    { "line": "Die Mutter trägt heute einen warmen Mantel", "word": "trägt", "ok": ["wears", "wearing", "is wearing"] },
+    { "line": "Der Junge trägt den Koffer nach oben", "word": "trägt", "ok": ["carries", "carrying"] },
+    { "line": "Der Tisch steht im Garten unter dem Baum", "word": "steht", "ok": ["stands", "is", "is standing"] },
+    { "line": "Das blaue Kleid steht dir wirklich gut", "word": "steht", "ok": ["suits", "looks"] },
+    { "line": "Ich möchte die Kinder nicht wecken", "word": "Kinder", "ok": ["children", "kids"] },
+    { "line": "Der Sommerregen fällt auf das Gartentor", "word": "Sommerregen", "ok": ["summer rain"] },
+    { "line": "Eine lachende Frau winkt den Kindern zu", "word": "lachende", "ok": ["laughing"] },
+    { "line": "Willste heute mit ins Kino", "word": "Willste", "ok": ["want", "do you want", "wanna"] },
+    { "line": "Kennst du die Frau, die dort am Fenster singt", "word": "die", "nth": 1, "ok": ["the"] },
+    { "line": "Kennst du die Frau, die dort am Fenster singt", "word": "die", "nth": 2, "ok": ["who", "that"] },
+    { "line": "Meine Schwester kommt spät, denn sie arbeitet noch", "word": "sie", "ok": ["she"] },
+    { "line": "Die Nachbarn sind laut, wenn sie feiern", "word": "sie", "ok": ["they"] },
+    { "line": "Morgen fahren wir zum Bahnhof", "word": "zum", "ok": ["to the"] },
+    { "line": "Der Hund springt ins Wasser", "word": "ins", "ok": ["into the", "in the"] }
+  ]
+}

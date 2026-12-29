@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Zap } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { glossRow } from '../lib/gloss.ts';
 import { POS_INFO } from '../lib/grammar.ts';
 import { buildQuiz } from '../lib/quiz.ts';
@@ -8,6 +9,7 @@ import { openSong } from '../lib/route.ts';
 import { useSettings } from '../store/settings.ts';
 import { QUIZ_RESET, usePlayback } from '../store/playback.ts';
 import type { AnalyzedSong, LibraryItem, Pos } from '../types.ts';
+import { LevelBar } from './LevelBar.tsx';
 import { LineTranslation } from './LineTranslation.tsx';
 import { ChunkStrip } from './ChunkStrip.tsx';
 import { ProgressBar } from './ProgressBar.tsx';
@@ -41,15 +43,22 @@ function needsShrink(el: HTMLElement, px: number, limit: number): boolean {
 // `bare` (phone play mode) is just the line and, in the quiz, its options: the
 // score and the way back live in the bar above (see MobileLayout).
 export function FullLine({ song, item, bare, onExit }: { song: AnalyzedSong; item: LibraryItem; bare?: boolean; onExit?: () => void }) {
-  const { active, pass, goTo } = usePlayback();
+  // Only what is shown: the store's `time` changes 5 times a second while playing.
+  const { active, pass, goTo } = usePlayback(useShallow((s) => ({ active: s.active, pass: s.pass, goTo: s.goTo })));
   const solved = usePlayback((s) => !!s.solved[s.active]);
   const hinted = usePlayback((s) => !!s.hints[s.active]);
-  const { mode, repeat, learned, hideTranslation, gstyle } = useSettings();
+  const { mode, repeat, learned, hideTranslation, showLines, gstyle } = useSettings();
   const quiz = mode === 'quiz';
   const question = quiz ? buildQuiz(song)[active] ?? null : null;
   const fitRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [px, setPx] = useState(MAX_PX);
+  const [fonts, setFonts] = useState(0); // web fonts that arrive late change the width of the words
+  useEffect(() => {
+    const refit = () => setFonts((n) => n + 1);
+    document.fonts?.addEventListener('loadingdone', refit);
+    return () => document.fonts?.removeEventListener('loadingdone', refit);
+  }, []);
   useEffect(() => {
     const el = fitRef.current;
     if (!el) return;
@@ -57,7 +66,7 @@ export function FullLine({ song, item, bare, onExit }: { song: AnalyzedSong; ite
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  useLayoutEffect(() => { setPx(MAX_PX); }, [song, active, gstyle, hideTranslation, learned, width]);
+  useLayoutEffect(() => { setPx(MAX_PX); }, [song, active, gstyle, hideTranslation, showLines, learned, width, fonts]);
   useLayoutEffect(() => {
     const el = fitRef.current;
     if (el && px > MIN_PX && needsShrink(el, px, bare ? FIT_HEIGHT_BARE : FIT_HEIGHT)) {
@@ -101,6 +110,7 @@ export function FullLine({ song, item, bare, onExit }: { song: AnalyzedSong; ite
     return (
       <div className="flex min-h-0 flex-1 flex-col px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
         {!quiz && translation}
+        <LevelBar level={line.level} reason={line.levelReason} className="mt-2 self-start" />
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
           <div ref={fitRef} className="w-full min-w-0" style={{ '--word-size': `${px}px` } as CSSProperties}>
             <ChunkStrip key={active} tokens={line.tokens} size="lg" blank={question && !solved ? line.tokens[question.index] : undefined} center={quiz} hint={hinted} />
@@ -117,6 +127,7 @@ export function FullLine({ song, item, bare, onExit }: { song: AnalyzedSong; ite
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="eyebrow">{quiz ? 'Quiz' : 'Line by line'}</span>
+          <LevelBar level={line.level} reason={line.levelReason} />
           {showQ && (
             <span className="flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 pl-1 text-xs font-semibold"
               style={{ borderColor: `var(--slot-${q === 'w' ? 1 : 2})`, color: `var(--slot-${q === 'w' ? 1 : 2})` }}>
@@ -160,7 +171,7 @@ export function FullLine({ song, item, bare, onExit }: { song: AnalyzedSong; ite
 
 // Shown after the quiz's last line: how the game went, and what next.
 function Summary({ song, item, bare, onExit }: { song: AnalyzedSong; item: LibraryItem; bare?: boolean; onExit?: () => void }) {
-  const { finished, score, best } = usePlayback();
+  const { finished, score, best } = usePlayback(useShallow((s) => ({ finished: s.finished, score: s.score, best: s.best })));
   const result = useQuizScore(song, item);
   if (!finished) return null;
   const total = result.answers.length;

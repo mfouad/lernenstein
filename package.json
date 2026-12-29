@@ -14,7 +14,9 @@
     "fetch:lyrics": "node scripts/fetch-lyrics.ts",
     "extract:vocab": "node scripts/extract-vocab.ts",
     "build:glosses": "node scripts/build-glosses.ts",
-    "build:pd": "node scripts/build-pd.ts"
+    "build:pd": "node scripts/build-pd.ts",
+    "ai:compare": "node scripts/ai/cli.ts compare",
+    "ai:pd": "node scripts/ai/cli.ts pd"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

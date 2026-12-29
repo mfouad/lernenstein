@@ -1,6 +1,7 @@
 import { Clock, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import YouTube, { type YouTubeEvent, type YouTubePlayer } from 'react-youtube';
+import { useShallow } from 'zustand/react/shallow';
 import { addPoint, lineToVideo, videoToLine, type SyncPoint } from '../lib/sync.ts';
 import { usePlayback } from '../store/playback.ts';
 import { useSettings, type Mode } from '../store/settings.ts';
@@ -11,10 +12,13 @@ import { fmt } from './FullLine.tsx';
 // controls: everything else follows the saved settings.
 export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: AnalyzedSong | undefined; bare?: boolean }) {
   const player = useRef<YouTubePlayer | null>(null);
+  // A player that was removed from the page (another video, React's double mount in
+  // development) throws when it is used, so it counts as no player.
+  const live = (): YouTubePlayer | null => (player.current?.getIframe()?.isConnected ? player.current : null);
   const { repeat, speed, pause, mode, set } = useSettings();
   // Points saved on this device win over the ones shipped with the library.
   const points = useSettings((s) => s.syncs[item.slug]) ?? item.sync ?? NO_POINTS;
-  const { active, time, playing, seekTo, goTo } = usePlayback();
+  const { active, playing, seekTo, goTo } = usePlayback(useShallow((s) => ({ active: s.active, playing: s.playing, seekTo: s.seekTo, goTo: s.goTo })));
   const pausedAt = useRef('');
   const resume = useRef<ReturnType<typeof setTimeout>>(undefined);
   const versesOn = useRef(false); // "play verses" has started: its seek has landed
@@ -24,7 +28,7 @@ export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: Anal
   useEffect(() => {
     if (!song || !synced) return;
     const id = setInterval(async () => {
-      const p = player.current;
+      const p = live();
       if (!p) return;
       const pts = useSettings.getState().syncs[item.slug] ?? item.sync ?? NO_POINTS;
       const t = videoToLine(await p.getCurrentTime(), pts);
@@ -77,13 +81,13 @@ export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: Anal
   // Seeks requested elsewhere (clicking a line, prev/next).
   useEffect(() => {
     if (seekTo == null) return;
-    player.current?.seekTo(lineToVideo(seekTo, useSettings.getState().syncs[item.slug] ?? item.sync ?? NO_POINTS), true);
+    live()?.seekTo(lineToVideo(seekTo, useSettings.getState().syncs[item.slug] ?? item.sync ?? NO_POINTS), true);
     versesOn.current = false;
-    if (usePlayback.getState().restart) player.current?.playVideo();
+    if (usePlayback.getState().restart) live()?.playVideo();
     usePlayback.getState().set({ seekTo: null, restart: false });
   }, [seekTo, item.slug, item.sync]);
 
-  useEffect(() => { player.current?.setPlaybackRate(speed); }, [speed]);
+  useEffect(() => { live()?.setPlaybackRate(speed); }, [speed]);
 
   // Space plays or pauses from anywhere except text fields.
   useEffect(() => {
@@ -92,7 +96,7 @@ export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: Anal
       if (ignore(e)) return;
       e.preventDefault();
       if (e.repeat) return;
-      const p = player.current;
+      const p = live();
       if (usePlayback.getState().playing) p?.pauseVideo(); else p?.playVideo();
     };
     // A focused button would otherwise also click on Space.
@@ -106,7 +110,7 @@ export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: Anal
   const setPoints = (next: SyncPoint[]) => set({ syncs: { ...useSettings.getState().syncs, [item.slug]: next } });
   const sync = async (which: 'first' | 'current') => {
     const line = which === 'first' ? song?.lines.find((l) => l.time != null)?.time : song?.lines[active]?.time;
-    const p = player.current;
+    const p = live();
     if (line == null || !p) return;
     const video = Math.round((await p.getCurrentTime()) * 100) / 100;
     setPoints(addPoint(points, { line, video }));
@@ -115,7 +119,7 @@ export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: Anal
     const i = Math.max(0, Math.min((song?.lines.length ?? 1) - 1, active + d));
     goTo(i, song?.lines[i]?.time ?? null);
   };
-  const toggle = () => (playing ? player.current?.pauseVideo() : player.current?.playVideo());
+  const toggle = () => (playing ? live()?.pauseVideo() : live()?.playVideo());
 
   const video = (
     // The player stays visible and uncovered (YouTube terms, CLAUDE.md): at least
@@ -147,7 +151,7 @@ export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: Anal
           {playing ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
         </button>
         <IconButton label="Next line" onClick={() => step(1)}><SkipForward size={15} fill="currentColor" /></IconButton>
-        <span className="ml-1 font-mono text-xs text-muted">{synced ? fmt(time) : 'untimed'}</span>
+        <span className="ml-1 font-mono text-xs text-muted">{synced ? <Time /> : 'untimed'}</span>
       </div>
       <p className="mb-0 mt-2 text-center text-xs text-faint">Press <kbd className="rounded border border-line2 bg-surface2 px-1.5 font-mono text-[11px]">Space</kbd> to pause or play</p>
       <div className="mt-3 grid gap-2.5">
@@ -199,6 +203,11 @@ export function PlayerCard({ item, song, bare }: { item: LibraryItem; song: Anal
       )}
     </section>
   );
+}
+
+// On its own, so the running clock redraws nothing else.
+function Time() {
+  return fmt(usePlayback((s) => Math.floor(s.time)));
 }
 
 const NO_POINTS: SyncPoint[] = [];

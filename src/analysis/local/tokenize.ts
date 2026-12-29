@@ -35,8 +35,14 @@ export function tokenizeLine(text: string, line = 0): RawToken[] {
   return out;
 }
 
+// After these, 's is "das" and not "es": "auf's" is "aufs", on the.
+const WITH_ARTICLE = new Set(['an', 'auf', 'durch', 'für', 'hinter', 'in', 'über', 'um', 'unter', 'vor']);
+
 function wordToken(s: string, line: number): RawToken {
   const lower = s.toLowerCase();
+  if (lower.endsWith("'s") && WITH_ARTICLE.has(lower.slice(0, -2))) {
+    return { text: s, norm: lower.replace("'", ''), line, kind: 'word' };
+  }
   if (lower.endsWith("'s") && lower.length > 2) {
     return { text: s, norm: lower.slice(0, -2), line, kind: 'word', clitic: 'es' };
   }

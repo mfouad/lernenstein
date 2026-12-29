@@ -1,5 +1,6 @@
 import { Download, Share2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { buildQuiz } from '../lib/quiz.ts';
 import { quizImage, quizText, type Answer, type QuizScore } from '../lib/quizImage.ts';
 import { scoreImage, scoreText, type Score } from '../lib/scoreImage.ts';
@@ -58,7 +59,7 @@ export function ScoreCard({ song, item }: { song: AnalyzedSong; item: LibraryIte
 }
 
 export function useQuizScore(song: AnalyzedSong, item: LibraryItem): QuizScore {
-  const { solved, missed, score, best } = usePlayback();
+  const { solved, missed, score, best } = usePlayback(useShallow((s) => ({ solved: s.solved, missed: s.missed, score: s.score, best: s.best })));
   const answers = buildQuiz(song).flatMap((q, i): Answer[] => (q ? [!solved[i] ? 'open' : missed[i] ? 'later' : 'first'] : []));
   return { title: item.title, by: item.by, points: score, best, answers };
 }

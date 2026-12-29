@@ -4,3 +4,9 @@ dist
 data/prebuilt/
 test-results
 playwright-report
+.env
+.env.local
+# Studio backups hold lyrics
+lernenstein-backup*.json
+# Your own lyrics, saved by the Studio (this machine only)
+public/lyrics/

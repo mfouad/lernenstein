@@ -1,5 +1,6 @@
 import type { SyncPoint } from '../lib/sync.ts';
 import type { LibraryItem } from '../types.ts';
+import { knownGenre } from './categories.ts';
 
 interface RawEntry {
   slug: string;
@@ -32,7 +33,7 @@ export function loadLibrary(raw: RawLibrary): LibraryItem[] {
     lyricsUrl: e.lyricsUrl,
     source: e.source,
     rights: e.rights,
-    genre: e.genre,
+    genre: knownGenre(e.genre),
     level: e.level,
     why_it_works: e.why_it_works,
     sync: e.sync,
@@ -63,3 +64,7 @@ export function serializeLibrary(items: LibraryItem[]): RawLibrary {
     poems: items.filter((i) => i.kind === 'poem').map(entry),
   };
 }
+
+// The text of data/library.json. Who shared an entry stays in the browser.
+export const libraryText = (items: LibraryItem[]): string =>
+  JSON.stringify(serializeLibrary(items.map((i) => ({ ...i, sharedBy: undefined }))), null, 2) + '\n';

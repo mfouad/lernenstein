@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo } from 'react';
-import { useLocation, useSearch } from 'wouter';
+import { useSearch } from 'wouter';
+import { navigate, usePathname } from 'wouter/use-browser-location';
 import App from './App.tsx';
 import { lineParam, songPath, type Route } from './lib/route.ts';
 import { currentLibrary } from './studio/draft.ts';
@@ -11,7 +12,7 @@ const MODE_NAMES = { line: '', table: 'Full lyrics', quiz: 'Quiz', write: 'Write
 // A song's address decides what is open; the settings follow it, so the rest of
 // the app reads the mode from there (and remembers the last one).
 export function SongPage({ route }: { route: Extract<Route, { page: 'song' }> }) {
-  const [path, navigate] = useLocation();
+  const path = usePathname(); // still encoded, as songPath() writes it
   const search = useSearch();
   const { slug, mode, set } = useSettings();
   const library = useMemo(currentLibrary, []);
@@ -21,7 +22,7 @@ export function SongPage({ route }: { route: Extract<Route, { page: 'song' }> })
   const proper = item ? songPath({ slug: item.slug, mode: route.mode }) : '/';
   useLayoutEffect(() => {
     if (path !== proper) navigate(proper + (item && search ? `?${search}` : ''), { replace: true });
-  }, [path, proper, search, item, navigate]);
+  }, [path, proper, search, item]);
 
   useLayoutEffect(() => {
     if (!item || (slug === item.slug && mode === route.mode)) return;

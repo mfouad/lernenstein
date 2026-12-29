@@ -4,6 +4,7 @@ import { Header } from './components/Header.tsx';
 import { LyricsTable } from './components/LyricsTable.tsx';
 import { PlayerCard } from './components/PlayerCard.tsx';
 import { MyWordsCard } from './components/Sidebar.tsx';
+import { noLyrics, RightsNote } from './components/Rights.tsx';
 import { WriteMode } from './components/WriteMode.tsx';
 import { useIsMobile } from './hooks/useIsMobile.ts';
 import { useSong } from './hooks/useSong.ts';
@@ -51,8 +52,8 @@ export default function App({ library, item, startLine }: { library: LibraryItem
           {loading && <Status>Loading lyrics…</Status>}
           {failed && (
             <Status>
-              The lyrics source is unavailable and this song isn't cached on this device yet.{' '}
-              {item.lyricsUrl && <a className="text-accent underline" href={item.lyricsUrl} target="_blank" rel="noreferrer">Open the source</a>}
+              {noLyrics(item)}{' '}
+              {item.source !== 'own' && item.lyricsUrl && <a className="text-accent underline" href={item.lyricsUrl} target="_blank" rel="noreferrer">Open the source</a>}
             </Status>
           )}
           {song && (mode === 'table' ? <LyricsTable song={song} /> : mode === 'write' ? <WriteMode key={song.slug} song={song} item={item} /> : <FullLine song={song} item={item} />)}
@@ -60,6 +61,7 @@ export default function App({ library, item, startLine }: { library: LibraryItem
         <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
           <PlayerCard item={item} song={song} />
           <MyWordsCard song={song} />
+          <RightsNote item={item} />
         </aside>
       </div>
     </div>

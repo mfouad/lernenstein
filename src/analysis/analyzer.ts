@@ -1,5 +1,7 @@
 import type { AnalyzedSong, LibraryItem } from '../types.ts';
+import { applyGlosses, covers, fromFile, lexiconFromGlosses } from '../ai/glosses.ts';
 import type { CachedText } from '../sources/db.ts';
+import { loadGlosses } from '../sources/glosses.ts';
 import { dictionaryLexicon } from './dictionary.ts';
 import { analyzeLocal } from './local/analyze.ts';
 import type { Lexicon } from './local/lexicon.ts';
@@ -20,11 +22,19 @@ async function loadPrebuilt(slug: string): Promise<Lexicon> {
 }
 
 export async function analyze(item: LibraryItem, text: CachedText): Promise<AnalyzedSong> {
-  const words = vocabulary(text.lines.map((l) => l.text));
+  // Meanings a model chose for this song: with every word covered, the big
+  // dictionary isn't loaded at all.
+  const file = await loadGlosses(item.slug);
+  const texts = text.lines.map((l) => l.text);
+  const ai = file && fromFile(file, texts);
+  if (ai && covers(ai, texts)) return applyGlosses(analyzeLocal(item.slug, text.lines, lexiconFromGlosses(ai, texts)), ai);
+
+  const words = vocabulary(texts);
   const [dict, prebuilt] = await Promise.all([dictionaryLexicon(words), loadPrebuilt(item.slug)]);
   const lex: Lexicon = { ...dict };
   for (const [w, row] of Object.entries(prebuilt)) {
     lex[w] = { claude: row.claude, wiktionary: row.wiktionary ?? dict[w]?.wiktionary ?? null, candidates: dict[w]?.candidates };
   }
-  return analyzeLocal(item.slug, text.lines, lex);
+  const song = analyzeLocal(item.slug, text.lines, lex);
+  return ai ? applyGlosses(song, ai) : song;
 }

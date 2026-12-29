@@ -1,0 +1,43 @@
+{
+  "slug": "guten-morgen-alles-gut-kein-stress-kein-problem",
+  "model": "openai/gpt-6-luna",
+  "words": [
+    {"word":"aber","base":"aber","type":"conj","meaning":"but"},
+    {"word":"ah","base":"ah","type":"intj","meaning":"ah"},
+    {"word":"alles","base":"alles","type":"pron","meaning":"everything"},
+    {"word":"doch","base":"doch","type":"particle","meaning":"after all"},
+    {"word":"egal","base":"egal","type":"adj","meaning":"irrelevant"},
+    {"word":"geld","base":"Geld","type":"noun","meaning":"money"},
+    {"word":"gut","base":"gut","type":"adj","meaning":"good"},
+    {"word":"guten","base":"gut","type":"adj","meaning":"good"},
+    {"word":"ich","base":"ich","type":"pron","meaning":"I"},
+    {"word":"ist","base":"sein","type":"verb","meaning":"is"},
+    {"word":"kaffee","base":"Kaffee","type":"noun","meaning":"coffee"},
+    {"word":"kaputt","base":"kaputt","type":"adj","meaning":"broken"},
+    {"word":"kein","base":"kein","type":"det","meaning":"no"},
+    {"word":"klar","base":"klar","type":"adj","meaning":"clear"},
+    {"word":"morgen","base":"Morgen","type":"noun","meaning":"morning"},
+    {"word":"na","base":"na","type":"intj","meaning":"well"},
+    {"word":"nicht","base":"nicht","type":"particle","meaning":"not"},
+    {"word":"passt","base":"passen","type":"verb","meaning":"fits"},
+    {"word":"plan","base":"Plan","type":"noun","meaning":"plan"},
+    {"word":"problem","base":"Problem","type":"noun","meaning":"problem"},
+    {"word":"schon","base":"schon","type":"adv","meaning":"already"},
+    {"word":"stress","base":"Stress","type":"noun","meaning":"stress"},
+    {"word":"strin","base":"Strin","type":"noun","meaning":"Strin"},
+    {"word":"viel","base":"viel","type":"det","meaning":"much"}
+  ],
+  "translations": [
+    "Good morning, everything’s fine.",
+    "No stress, no problem, no money, but everything’s fine.",
+    "I’m not broken, though.",
+    "No stress, no money, money, everything’s fine, not broken.",
+    "No stress, no money, everything’s fine, not broken.",
+    "All good, it’s fine, no idea, but whatever.",
+    "No money, lots of coffee, everything’s fine, not broken.",
+    "Na na na na na na.",
+    "All good, no problem, no money, money, no Strin, no…",
+    "No stress, no money, everything’s fine, it’s broken (ah)."
+  ],
+  "levels": ["A1","A1","A1","A1","A1","A2","A1","A1","A1","A1"]
+}

@@ -3,6 +3,7 @@
 // These files are committed (public domain only, see CLAUDE.md) and are what
 // the app's "model" path serves for now.
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
+import { applyGlosses, type SongGlosses } from '../src/ai/glosses.ts';
 import { analyzeLocal } from '../src/analysis/local/analyze.ts';
 import type { Lexicon } from '../src/analysis/local/lexicon.ts';
 import { vocabulary } from '../src/analysis/local/tokenize.ts';
@@ -43,7 +44,10 @@ for (const [slug, src] of Object.entries(sources)) {
     lines = cached.lines;
   }
   if (lines.length !== src.en.length) throw new Error(`${slug}: ${lines.length} German lines but ${src.en.length} translations`);
-  const song = analyzeLocal(slug, lines, lexicon(lines));
+  // Meanings from `npm run ai:pd`, if there are any, win over the dictionary.
+  const ai: SongGlosses | null = await tryRead(`scripts/pd-glosses/${slug}.json`);
+  let song = analyzeLocal(slug, lines, lexicon(lines));
+  if (ai) song = applyGlosses(song, ai);
   song.engine = 'model';
   song.lines.forEach((l, i) => { l.translation = src.en[i]; });
   await writeFile(new URL(`public/pd/${slug}.json`, root), JSON.stringify({ credit: src.credit, song }));

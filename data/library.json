@@ -8,7 +8,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/37068100",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Pop / New Wave",
+      "genre": "Neue Deutsche Welle",
       "level": "Beginner",
       "why_it_works": "Uses basic, everyday vocabulary (colors, balloons, news, horizon) set to a steady, clear beat."
     },
@@ -20,7 +20,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/34920494",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Industrial Metal",
+      "genre": "Metal",
       "level": "Absolute Beginner",
       "why_it_works": "Extremely simple grammar centered around basic verb conjugations (haben, fragen, saying yes/no), spoken clearly with heavy repetition."
     },
@@ -29,10 +29,10 @@
       "title": "Mutter",
       "artist": "Rammstein",
       "youtubeId": "gNdnVVHfseA",
-      "lyricsUrl": "https://lrclib.net/api/get/34901275",
+      "lyricsUrl": "https://lrclib.net/api/get/6065551",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Industrial Metal",
+      "genre": "Metal",
       "level": "Beginner",
       "why_it_works": "Slow, deliberate delivery with short lines and dark but simple vocabulary; every word is easy to hear."
     },
@@ -44,7 +44,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/35936118",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Industrial Metal / Ballad",
+      "genre": "Metal",
       "level": "Beginner",
       "why_it_works": "A slow ballad built on short, repeated phrases and clear prepositions (ohne, in, mit)."
     },
@@ -56,7 +56,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/33813759",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Pop / Rock",
+      "genre": "Pop",
       "level": "Beginner",
       "why_it_works": "Clear vocals and everyday conversational vocabulary about waiting for the right moment, with a repetitive chorus."
     },
@@ -68,7 +68,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/18327392",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Pop / Rock",
+      "genre": "Pop",
       "level": "Beginner",
       "why_it_works": "Slow tempo, clear vocals, and straightforward sentence structures."
     },
@@ -80,7 +80,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/26737889",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Indie Pop",
+      "genre": "Indie",
       "level": "Beginner / Intermediate",
       "why_it_works": "Fun indie pop with clear diction and repetitive phrasing."
     },
@@ -140,7 +140,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/17965029",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Pop / Ballad",
+      "genre": "Pop",
       "level": "Intermediate",
       "why_it_works": "Heartfelt, slow-paced ballad with poetic yet straightforward imagery and clean diction."
     },
@@ -152,7 +152,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/35951987",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Pop / Ballad",
+      "genre": "Pop",
       "level": "Intermediate",
       "why_it_works": "Calm tempo and short, aphoristic lines about being human; rich ideas in simple words."
     },
@@ -164,7 +164,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/20270786",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Pop-Rap",
+      "genre": "Hip-Hop",
       "level": "Beginner / Intermediate",
       "why_it_works": "Catchy pop-rap with modern everyday vocabulary, short sentences, and strong rhythmic repetition."
     },
@@ -176,7 +176,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/34461357",
       "source": "static",
       "rights": "pd",
-      "genre": "Nursery Rhyme",
+      "genre": "Children's Song",
       "level": "Absolute Beginner",
       "why_it_works": "Teaches colors and professions using the exact same sentence pattern repeatedly."
     },
@@ -188,7 +188,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/18124433",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Pop / Hip-Hop",
+      "genre": "Pop",
       "level": "Beginner",
       "why_it_works": "Extremely repetitive chorus and conversational verse structures that reflect modern spoken German."
     },
@@ -200,7 +200,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/36984155",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Liedermacher / Folk",
+      "genre": "Folk",
       "level": "Beginner / Intermediate",
       "why_it_works": "Unhurried guitar song with crisp diction; vivid everyday scenes told in plain sentences."
     },
@@ -212,7 +212,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/17305282",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Singer-Songwriter",
+      "genre": "Pop",
       "level": "Intermediate",
       "why_it_works": "Very slow and quiet, with emotional depth carried by short, plain sentences and many questions."
     },
@@ -236,7 +236,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/36930556",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Chanson / Swing",
+      "genre": "Chanson",
       "level": "Beginner / Intermediate",
       "why_it_works": "Exceptionally precise, theatrical diction at a relaxed tempo; witty but simple wording."
     },
@@ -248,7 +248,7 @@
       "lyricsUrl": "https://lrclib.net/api/get/25584062",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Pop / Rock Ballad",
+      "genre": "Pop",
       "level": "Beginner",
       "why_it_works": "Slow duet with clear imperatives and reflexive verbs (sich festhalten), repeated in the chorus."
     },
@@ -272,31 +272,27 @@
       "lyricsUrl": "https://lrclib.net/api/get/8175577",
       "source": "lrclib",
       "rights": "copyrighted",
-      "genre": "Indie / Singer-Songwriter",
+      "genre": "Indie",
       "level": "Beginner / Intermediate",
       "why_it_works": "Slow and sparse, with plain spoken-German phrasing and lots of repetition."
     },
     {
-      "slug": "new-song-1",
-      "title": "Untitled",
-      "artist": "",
-      "youtubeId": null,
-      "lyricsUrl": null,
-      "source": "lrclib",
-      "rights": "copyrighted",
-      "level": "Beginner",
-      "why_it_works": ""
-    },
-    {
-      "slug": "new-song-2",
+      "slug": "mama-hat-gesagt",
       "title": "Mama hat gesagt",
       "artist": "SDP x Sido x Esther Graf",
       "youtubeId": "31rzVpAXQC0",
       "lyricsUrl": "https://lrclib.net/api/get/31212150",
       "source": "lrclib",
       "rights": "copyrighted",
-      "level": "Beginner",
-      "why_it_works": ""
+      "genre": "Hip-Hop",
+      "level": "Beginner / Intermediate",
+      "why_it_works": "",
+      "sync": [
+        {
+          "line": 8.62,
+          "video": 9.87
+        }
+      ]
     },
     {
       "slug": "verwandtschaftstreffen",
@@ -310,15 +306,139 @@
       "why_it_works": ""
     },
     {
-      "slug": "spongebob-schwammkopf ",
+      "slug": "spongebob-schwammkopf",
       "title": "SpongeBob Schwammkopf Titelsong",
       "artist": "SpongeBob Schwammkopf ",
       "youtubeId": "SoMv3UXdgeA",
       "lyricsUrl": "https://lrclib.net/api/get/14183617",
       "source": "lrclib",
       "rights": "copyrighted",
+      "genre": "Children's Song",
       "level": "Beginner",
       "why_it_works": ""
+    },
+    {
+      "slug": "druck-aus-encanto",
+      "title": "Druck (aus \"Encanto\"/Deutscher Original Film-Soundtrack)",
+      "artist": "Jenniffer Kae",
+      "youtubeId": "z6plmRxjsns",
+      "lyricsUrl": "own:b8a88112-8b65-49a6-a580-1765c613006b",
+      "source": "own",
+      "rights": "copyrighted",
+      "level": "Beginner",
+      "why_it_works": "",
+      "sync": [
+        {
+          "line": 6.67,
+          "video": 9.05
+        },
+        {
+          "line": 9.27,
+          "video": 11.57
+        },
+        {
+          "line": 15.48,
+          "video": 16.85
+        },
+        {
+          "line": 17.34,
+          "video": 19.56
+        },
+        {
+          "line": 22.93,
+          "video": 24.99
+        },
+        {
+          "line": 24.88,
+          "video": 27.67
+        },
+        {
+          "line": 27.66,
+          "video": 30.22
+        },
+        {
+          "line": 53.13,
+          "video": 56.71
+        },
+        {
+          "line": 60.12,
+          "video": 62.19
+        },
+        {
+          "line": 90.86,
+          "video": 94.1
+        },
+        {
+          "line": 94.96000000000001,
+          "video": 97.61
+        },
+        {
+          "line": 112.24000000000001,
+          "video": 115.19
+        },
+        {
+          "line": 115.3,
+          "video": 118.48
+        },
+        {
+          "line": 118.97,
+          "video": 121.14
+        },
+        {
+          "line": 125.86,
+          "video": 127.84
+        },
+        {
+          "line": 133.88,
+          "video": 133.22
+        },
+        {
+          "line": 136.07,
+          "video": 138.36
+        }
+      ]
+    },
+    {
+      "slug": "voll-gerne",
+      "title": "Voll gerne",
+      "artist": "Andreas Bourani",
+      "youtubeId": "inPn84PQyF8",
+      "lyricsUrl": "https://lrclib.net/api/get/8052289",
+      "source": "lrclib",
+      "rights": "copyrighted",
+      "genre": "Disney",
+      "level": "Beginner",
+      "why_it_works": ""
+    },
+    {
+      "slug": "abcdefu-auf-deutsch",
+      "title": "GAYLE ABCDEFU auf Deutsch",
+      "artist": "Voyce",
+      "youtubeId": "uGkiRVKursQ",
+      "lyricsUrl": "own:6591f758-3fa8-4798-95f4-74da26444ef4",
+      "source": "own",
+      "rights": "copyrighted",
+      "genre": "Pop",
+      "level": "Beginner",
+      "why_it_works": ""
+    },
+    {
+      "slug": "guten-morgen-alles-gut-kein-stress-kein-problem",
+      "title": "Guten Morgen, alles gut. Kein Stress, kein Problem.",
+      "artist": "LassTunesDeutsch",
+      "youtubeId": "ZQTYoNqWwOk",
+      "lyricsUrl": "https://lrclib.net/api/get/30780008",
+      "source": "lrclib",
+      "rights": "copyrighted",
+      "genre": "Children's Song",
+      "level": "Absolute Beginner",
+      "why_it_works": "",
+      "sync": [
+        {
+          "line": 0.35,
+          "video": 7.81
+        }
+      ]
     }
   ],
   "poems": [

@@ -18,7 +18,7 @@ export const isSeparable = (infinitive: string) => PREFIX.test(infinitive) && !W
 
 const POSSESSIVE = set('mein dein sein ihr unser euer');
 const PERSONAL = set('ich du er sie es wir ihr');
-const FUSED = set('im ins am ans zum zur vom beim aufs aufm durchs fürs ums');
+const FUSED = set('im ins am ans zum zur vom beim aufs aufm durchs fürs ums übers überm unters unterm hinters hinterm vors vorm');
 const QUESTION = set('wer was wen wem wessen wo wann warum wie wohin woher weshalb wieso wozu wovor welche welcher welches welchen welchem');
 
 export function wordType(line: AnalyzedLine, token: Token): string {

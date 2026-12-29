@@ -20,7 +20,7 @@ export function useSong(item: LibraryItem | undefined) {
     queryFn: () => loadText(item!),
     enabled: !!item && !isStatic && item.source !== 'link' && !!item.lyricsUrl,
     staleTime: Infinity,
-    retry: 4,
+    retry: (n) => item?.source !== 'own' && n < 4,
     retryDelay: (n) => Math.min(1000 * 2 ** n, 15000),
   });
   const analysis = useQuery({

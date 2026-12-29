@@ -22,9 +22,10 @@ interface State {
   theme: Theme;
   mode: Mode;
   gstyle: GrammarStyle;
-  hideTranslation: boolean;
+  hideTranslation: boolean; // the meaning below each word
+  showLines: boolean; // the translation of the whole line
   writeEnglish: boolean; // write mode: the line in English below the field
-  translateLines: boolean;
+  writeGlosses: boolean; // write mode: the meaning of each word, in the line's order
   learned: FormKey[];
   repeat: 0 | 1 | 2 | 3;
   speed: 0.7 | 0.8 | 0.9 | 1;
@@ -48,8 +49,9 @@ export const useSettings = create<State>()(
       mode: 'line',
       gstyle: 'plain',
       hideTranslation: false,
+      showLines: true,
       writeEnglish: false,
-      translateLines: false,
+      writeGlosses: false,
       learned: FORM_ORDER,
       repeat: 0,
       speed: 1,
@@ -75,7 +77,7 @@ export const useSettings = create<State>()(
     }),
     {
       name: 'lernenstein-settings',
-      version: 4,
+      version: 5,
       // Stored data that isn't a list must not break the library.
       merge: (stored, current) => {
         const s = { ...current, ...(stored as Partial<State>) };
@@ -91,6 +93,8 @@ export const useSettings = create<State>()(
         if (version < 3 && s.gstyle === 'chips') s.gstyle = 'grammar';
         // v4 kept only plain and grammar, and dropped the "hide grammar" switch.
         if (version < 4 && (s.gstyle !== 'grammar' || s.hideGrammar)) s.gstyle = 'plain';
+        // v5 gave the line translation its own switch; before, one switch hid both.
+        if (version < 5) s.showLines = !s.hideTranslation;
         return s as State;
       },
     },

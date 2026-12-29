@@ -19,7 +19,7 @@ const segItem = 'flex cursor-pointer items-center gap-1.5 rounded-[7px] px-3 py-
 const navLink = 'flex h-9 items-center gap-1.5 rounded-[10px] border border-line2 bg-surface2 px-3 text-[13px] font-semibold text-ink no-underline';
 
 export function Header({ library, item }: { library: LibraryItem[]; item: LibraryItem }) {
-  const { mode, gstyle, hideTranslation, theme, set } = useSettings();
+  const { mode, gstyle, hideTranslation, showLines, theme, set } = useSettings();
   return (
     <header className="border-b border-line">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-stretch gap-x-5 gap-y-3 px-4 py-3.5 md:px-7">
@@ -48,13 +48,11 @@ export function Header({ library, item }: { library: LibraryItem[]; item: Librar
         </ToggleGroup.Root>
         {/* Write mode has its own "Line in English". */}
         {mode !== 'write' && (
-          <label className={`${seg} h-[38px] cursor-pointer gap-2 px-3 text-[13px] font-semibold text-ink`}>
-            <Languages size={15} className="text-en" />Show translation
-            <Switch.Root checked={!hideTranslation} onCheckedChange={(v) => set({ hideTranslation: !v })}
-              className="relative h-5 w-9 shrink-0 cursor-pointer rounded-full bg-line2 p-0.5 data-[state=checked]:bg-accent">
-              <Switch.Thumb className="block size-4 rounded-full bg-white transition-transform data-[state=checked]:translate-x-4" />
-            </Switch.Root>
-          </label>
+          <div role="group" aria-label="English" className={`${seg} h-[38px] gap-4 px-3`}>
+            <Languages size={15} className="text-en" />
+            <Toggle label="Word meanings" on={!hideTranslation} onChange={(v) => set({ hideTranslation: !v })} />
+            {mode !== 'quiz' && <Toggle label="Line translation" on={showLines} onChange={(v) => set({ showLines: v })} />}
+          </div>
         )}
         <ToggleGroup.Root type="single" value={theme} onValueChange={(v) => v && set({ theme: v as 'dark' | 'light' })} className={seg} aria-label="Theme">
           <ToggleGroup.Item value="light" aria-label="Light theme" className={`${segItem} px-2`}><Sun size={16} /></ToggleGroup.Item>
@@ -62,6 +60,18 @@ export function Header({ library, item }: { library: LibraryItem[]; item: Librar
         </ToggleGroup.Root>
       </div>
     </header>
+  );
+}
+
+function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-ink">
+      {label}
+      <Switch.Root checked={on} onCheckedChange={onChange}
+        className="relative h-5 w-9 shrink-0 cursor-pointer rounded-full bg-line2 p-0.5 data-[state=checked]:bg-accent">
+        <Switch.Thumb className="block size-4 rounded-full bg-white transition-transform data-[state=checked]:translate-x-4" />
+      </Switch.Root>
+    </label>
   );
 }
 
